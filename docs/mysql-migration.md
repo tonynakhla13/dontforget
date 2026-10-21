@@ -38,6 +38,25 @@ The driver uses parameterized text-protocol queries because Hostinger's MariaDB
 Values are still escaped and bound by the driver. Dates use UTC and text uses
 utf8mb4, including emoji.
 
+## Connection limits and dashboard outages
+
+The MariaDB pool keeps one warm connection, with at most two connections per
+server process and a 30-minute idle timeout. Do not set minimumIdle to zero with
+the installed MariaDB 3.4.5 driver: its pool fails to initialize. The Prisma client is shared within
+each process in both development and production. Restart the running Next.js
+server after changing pool settings so the existing pool is replaced.
+
+A pool timeout with zero active and idle connections can mean the database is
+refusing connections, rather than that all pool connections are busy. Check the
+nested driver error. Hostinger's `max_connections_per_hour` limit was observed at
+500 for this account. Once exhausted, changing application settings cannot reset
+it: wait for the host's quota reset or ask hosting support to reset/increase the
+limit. Avoid repeated reconnects or increasing the pool size while blocked.
+
+The dashboard overview displays an unavailable state for connection failures;
+it does not show fabricated zero counts. Other dashboard pages have a retry
+boundary, and sidebar links do not prefetch database-backed pages.
+
 ## Migration and verification tools
 
 Keep the protected backup directory outside the repository. It contains the

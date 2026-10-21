@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { gsap } from "gsap";
-import { TK, SANS, DISPLAY } from "./NoxShared";
+import { TK, SANS, MONO } from "./NoxShared";
 
 /* ─── Data ──────────────────────────────────────────────────────────── */
 const SERVICES = [
@@ -163,7 +163,6 @@ function NoxVoice({
   }
 
   useEffect(() => {
-    const ringColor = state === "rec" ? "rgba(239,68,68,0.55)" : "rgba(70,174,34,0.5)";
     [r1, r2, r3].forEach((r, i) => {
       if (!r.current) return;
       gsap.killTweensOf(r.current);
@@ -223,36 +222,23 @@ function NoxVoice({
   }
 
   const rec = state === "rec";
-  const ringColor = rec ? "rgba(239,68,68,0.55)" : "rgba(70,174,34,0.5)";
 
   return (
-    <div style={{
-      display:    "flex",
-      alignItems: "center",
-      gap:        "clamp(1rem, 2vw, 1.8rem)",
-      padding:    "clamp(1rem, 1.8vw, 1.4rem) clamp(1.2rem, 2vw, 1.8rem)",
-    }}>
+    <div className="nx-voice" data-rec={rec || undefined}>
       {/* Mic button with pulse rings */}
-      <div style={{ position: "relative", flexShrink: 0, width: 52, height: 52, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div ref={r1} style={{ position: "absolute", inset: 0, borderRadius: "50%", border: `1px solid ${ringColor}`, pointerEvents: "none" }} />
-        <div ref={r2} style={{ position: "absolute", inset: 0, borderRadius: "50%", border: `1px solid ${ringColor}`, opacity: 0.7, pointerEvents: "none" }} />
-        <div ref={r3} style={{ position: "absolute", inset: 0, borderRadius: "50%", border: `1px solid ${ringColor}`, opacity: 0.4, pointerEvents: "none" }} />
+      <div className="nx-voice-mic">
+        <div ref={r1} className="nx-voice-ring" />
+        <div ref={r2} className="nx-voice-ring" />
+        <div ref={r3} className="nx-voice-ring" />
         <button
           type="button"
+          className="nx-voice-btn"
           onClick={rec ? stop : start}
           disabled={!canRec && !rec}
-          style={{
-            width:      42, height: 42, borderRadius: "50%",
-            background: rec ? "rgba(239,68,68,0.1)" : "transparent",
-            border:     `1px solid ${rec ? "rgba(239,68,68,0.7)" : TK.green}`,
-            color:      rec ? "#ef4444" : TK.green,
-            display:    "flex", alignItems: "center", justifyContent: "center",
-            cursor:     canRec || rec ? "pointer" : "default",
-            opacity:    !canRec && !rec ? 0.3 : 1,
-            transition: "all 200ms ease",
-          }}>
+          aria-label={rec ? "Stop recording" : "Record a voice note"}
+        >
           {rec ? (
-            <div style={{ width: 14, height: 14, borderRadius: 2, background: "#ef4444" }} />
+            <span className="nx-voice-stop" />
           ) : (
             <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
               <rect x="9" y="2" width="6" height="12" rx="3" />
@@ -265,27 +251,18 @@ function NoxVoice({
       </div>
 
       {/* Status + waveform + clips */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{
-          fontFamily:    SANS,
-          fontSize:      "clamp(0.65rem, 0.82vw, 0.82rem)",
-          letterSpacing: "0.18em",
-          textTransform: "uppercase",
-          color:         rec ? "#ef4444" : TK.green,
-          opacity:       clips.length === 0 && !rec ? 0.45 : 1,
-          margin:        0,
-        }}>
+      <div className="nx-voice-info">
+        <p className="nx-voice-status" data-idle={!rec && clips.length === 0 ? true : undefined}>
           {rec ? `Recording — ${fmt(secs)}` :
            clips.length ? `${clips.length} / ${MAX} voice note${clips.length > 1 ? "s" : ""}` :
            "Record a voice note"}
         </p>
 
         {rec && (
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 18, marginTop: "0.4rem" }}>
+          <div className="nx-voice-wave">
             {[4,7,12,9,17,11,6,14,8,10,15,7,5].map((h, i) => (
-              <div key={i} style={{
-                width: 2, borderRadius: 99, background: "#ef4444", height: h,
-                transformOrigin: "bottom",
+              <i key={i} style={{
+                height: h,
                 animation: `nwv ${0.45 + (i % 5) * 0.1}s ease-in-out infinite alternate`,
                 animationDelay: `${i * 0.055}s`,
               }} />
@@ -294,21 +271,11 @@ function NoxVoice({
         )}
 
         {!rec && clips.length > 0 && (
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
+          <div className="nx-voice-clips">
             {clips.map((clip, i) => (
-              <span key={clip.id} style={{
-                display:    "inline-flex",
-                alignItems: "center",
-                gap:        "0.4rem",
-                padding:    "0.22rem 0.55rem",
-                border:     `1px solid ${TK.line}`,
-                fontFamily: SANS,
-                fontSize:   "0.72rem",
-                color:      TK.green,
-              }}>
+              <span key={clip.id} className="nx-voice-clip">
                 Take {String(i + 1).padStart(2, "0")} — {fmt(clip.duration)}
-                <button type="button" onClick={() => remove(clip.id)}
-                  style={{ color: TK.green, background: "none", border: "none", cursor: "pointer", lineHeight: 1, padding: 0 }}>
+                <button type="button" onClick={() => remove(clip.id)} aria-label={`Remove take ${i + 1}`}>
                   <svg width={9} height={9} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
                     <path d="M18 6 6 18M6 6l12 12" />
                   </svg>
@@ -319,7 +286,7 @@ function NoxVoice({
         )}
       </div>
 
-      {err && <p style={{ fontFamily: SANS, fontSize: "0.72rem", color: "#ef4444", flexShrink: 0 }}>Mic denied</p>}
+      {err && <p className="nx-voice-err">Mic denied</p>}
       <style>{`@keyframes nwv{from{transform:scaleY(0.2)}to{transform:scaleY(1)}}`}</style>
     </div>
   );
@@ -391,48 +358,18 @@ function MiniVoiceButton({ onRecorded, count }: { onRecorded: (blob: Blob) => vo
 
 /* ─── Guided brief card ─────────────────────────────────────────────── */
 function GuidedCard({ onClick }: { onClick: () => void }) {
-  const [hov, setHov] = useState(false);
   return (
-    <button
-      type="button" onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        display:    "flex",
-        alignItems: "center",
-        gap:        "clamp(1rem, 2vw, 1.8rem)",
-        padding:    "clamp(1.2rem, 2vw, 1.8rem)",
-        border:     `1px solid ${hov ? TK.green : TK.line}`,
-        background: hov ? "rgba(70,174,34,0.05)" : "transparent",
-        cursor:     "pointer",
-        textAlign:  "left",
-        width:      "100%",
-        marginTop:  "clamp(2rem, 4vw, 4rem)",
-        transition: "border-color 200ms ease, background 200ms ease",
-      }}>
-      <div style={{ width: 8, height: 8, background: TK.green, flexShrink: 0 }} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <span style={{
-          display:    "block",
-          fontFamily: SANS, fontWeight: 700,
-          fontSize:   "clamp(1rem, 1.4vw, 1.3rem)",
-          color:      TK.paper, lineHeight: 1.1,
-        }}>Not sure what you need?</span>
-        <span style={{
-          display:    "block",
-          fontFamily: SANS,
-          fontSize:   "clamp(0.78rem, 0.95vw, 0.92rem)",
-          color:      TK.green, marginTop: "0.3rem",
-        }}>We will walk you through it — 3 quick questions.</span>
-      </div>
-      <span style={{
-        fontFamily: SANS,
-        fontSize:   "clamp(1rem, 1.5vw, 1.4rem)",
-        color:      hov ? TK.green : TK.line,
-        transform:  hov ? "translateX(4px)" : "translateX(0)",
-        transition: "color 200ms ease, transform 200ms ease",
-        flexShrink: 0,
-      }}>→</span>
+    <button type="button" className="nx-cx-guide" onClick={onClick}>
+      <span className="nx-cx-guide-dot" aria-hidden="true" />
+      <span className="nx-cx-guide-text" dir="auto">
+        <strong>Not sure what you need?</strong>
+        <span>We will walk you through it — 3 quick questions.</span>
+      </span>
+      <span className="nx-cx-guide-arrow" aria-hidden="true">
+        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </span>
     </button>
   );
 }
@@ -912,220 +849,615 @@ export function FocusedGuidedBriefModal({
   );
 }
 
+/* ─── Styles — the section speaks the home page's language ─────────── */
+const CONTACT_CSS = `
+  .nx-contact {
+    --mx: 50%;
+    --my: 60%;
+    position: relative;
+    z-index: 3;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--nox-ink);
+  }
+
+  /* the hero's dot field, lit under the pointer — the page ends where it began */
+  .nx-contact-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .nx-contact-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at center, color-mix(in srgb, var(--nox-paper) 13%, transparent) 1px, transparent 1.4px);
+    background-size: 28px 28px;
+    background-position: 50% 0;
+    -webkit-mask-image: radial-gradient(ellipse 72% 64% at 50% 58%, #000 16%, transparent 76%);
+    mask-image: radial-gradient(ellipse 72% 64% at 50% 58%, #000 16%, transparent 76%);
+  }
+  .nx-contact-dots--lit {
+    background-image: radial-gradient(circle at center, rgba(70,209,42,0.95) 1.1px, transparent 1.6px);
+    -webkit-mask-image: radial-gradient(260px circle at var(--mx) var(--my), #000 0%, rgba(0,0,0,0.35) 45%, transparent 72%);
+    mask-image: radial-gradient(260px circle at var(--mx) var(--my), #000 0%, rgba(0,0,0,0.35) 45%, transparent 72%);
+  }
+  .nx-contact-spot {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(680px circle at var(--mx) var(--my), rgba(70,209,42,0.09), transparent 60%);
+  }
+  .nx-contact-dots--lit,
+  .nx-contact-spot { opacity: 0; transition: opacity 600ms ease; }
+  .nx-contact[data-pointer] .nx-contact-dots--lit,
+  .nx-contact[data-pointer] .nx-contact-spot { opacity: 1; }
+  /* a low green horizon for the brief box to sit on */
+  .nx-contact-horizon {
+    position: absolute;
+    left: 50%;
+    bottom: -40%;
+    width: min(1500px, 150%);
+    aspect-ratio: 2.6;
+    translate: -50% 0;
+    background: radial-gradient(closest-side, rgba(70,209,42,0.17), rgba(70,209,42,0.05) 55%, transparent);
+  }
+
+  /* ── the brief box ── */
+  .nx-cx-box {
+    --cx-panel: rgba(7,13,8,0.86);
+    position: relative;
+    max-width: 920px;
+    margin: 0 auto;
+    border: 1px solid var(--nx-line-strong);
+    background: var(--cx-panel);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 60px 140px -70px rgba(70,209,42,0.45);
+    transition: border-color 400ms ease, box-shadow 600ms ease;
+  }
+  [data-nox-theme="light"] .nx-cx-box { --cx-panel: rgba(255,255,255,0.9); }
+  .nx-cx-box:focus-within {
+    border-color: rgba(70,209,42,0.62);
+    box-shadow: 0 0 0 1px rgba(70,209,42,0.22), 0 60px 150px -60px rgba(70,209,42,0.6);
+  }
+  .nx-cx-box[data-rec] {
+    border-color: rgba(239,68,68,0.6);
+    box-shadow: 0 0 0 1px rgba(239,68,68,0.2), 0 60px 150px -60px rgba(239,68,68,0.5);
+  }
+  /* the edge catches the pointer's light */
+  .nx-cx-box::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: 1;
+    padding: 1.5px;
+    pointer-events: none;
+    background: radial-gradient(380px circle at var(--gx, 50%) var(--gy, -40%), #9dff7a, var(--nx-hot) 22%, transparent 68%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 500ms ease;
+  }
+  /* and a soft light inside, under the text */
+  .nx-cx-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(460px circle at var(--gx, 50%) var(--gy, -40%), rgba(70,209,42,0.11), transparent 62%);
+    opacity: 0;
+    transition: opacity 500ms ease;
+  }
+  .nx-contact[data-pointer] .nx-cx-box::before,
+  .nx-contact[data-pointer] .nx-cx-box::after { opacity: 1; }
+  .nx-cx-box[data-rec]::before { background: radial-gradient(380px circle at var(--gx, 50%) var(--gy, -40%), #ffc2c2, #ef4444 22%, transparent 68%); }
+  .nx-cx-box[data-rec]::after  { background: radial-gradient(460px circle at var(--gx, 50%) var(--gy, -40%), rgba(239,68,68,0.1), transparent 62%); }
+
+  /* viewfinder — it hunts while the box waits, and locks on once you click in */
+  .nx-cx-corners { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .nx-cx-corners i {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border: 0 solid var(--nx-hot);
+    opacity: 0.55;
+    animation: nx-cx-hunt 3.2s ease-in-out infinite;
+    transition: translate 700ms var(--nx-ease), opacity 400ms ease, border-color 300ms ease, filter 400ms ease;
+  }
+  .nx-cx-corners i:nth-child(1) { --hx: -1; --hy: -1; left: -14px;  top: -14px;    border-left-width: 2px;  border-top-width: 2px; }
+  .nx-cx-corners i:nth-child(2) { --hx: 1;  --hy: -1; right: -14px; top: -14px;    border-right-width: 2px; border-top-width: 2px; }
+  .nx-cx-corners i:nth-child(3) { --hx: -1; --hy: 1;  left: -14px;  bottom: -14px; border-left-width: 2px;  border-bottom-width: 2px; }
+  .nx-cx-corners i:nth-child(4) { --hx: 1;  --hy: 1;  right: -14px; bottom: -14px; border-right-width: 2px; border-bottom-width: 2px; }
+  @keyframes nx-cx-hunt {
+    0%, 100% { translate: 0 0; }
+    50%      { translate: calc(var(--hx) * 6px) calc(var(--hy) * 6px); }
+  }
+  .nx-cx-box:focus-within .nx-cx-corners i,
+  .nx-cx-box[data-rec] .nx-cx-corners i {
+    opacity: 1;
+    animation: none;
+    translate: calc(var(--hx) * -13px) calc(var(--hy) * -13px); /* onto the box's own corners */
+    filter: drop-shadow(0 0 8px rgba(70,209,42,0.75));
+  }
+  .nx-cx-box[data-rec] .nx-cx-corners i { border-color: #ef4444; filter: drop-shadow(0 0 8px rgba(239,68,68,0.75)); }
+
+  .nx-cx-field { position: relative; }
+  .nx-cx-ta {
+    display: block;
+    width: 100%;
+    min-height: clamp(180px, 26vh, 250px);
+    padding: clamp(1.5rem, 2.6vw, 2.2rem) clamp(1.4rem, 2.6vw, 2.3rem) 4.4rem;
+    resize: none;
+    border: 0;
+    outline: none;
+    background: transparent;
+    text-align: start;
+    font-family: ${SANS};
+    font-size: clamp(1.05rem, 1.55vw, 1.45rem);
+    line-height: 1.55;
+    color: var(--nx-paper);
+    box-sizing: border-box;
+  }
+  .nx-cx-ta::placeholder { color: color-mix(in srgb, var(--nx-paper) 34%, transparent); }
+  /* the example briefs type themselves in while the box is empty */
+  .nx-cx-typer {
+    position: absolute;
+    top: clamp(1.5rem, 2.6vw, 2.2rem);
+    inset-inline: clamp(1.4rem, 2.6vw, 2.3rem);
+    margin: 0;
+    text-align: start;
+    font-family: ${SANS};
+    font-size: clamp(1.05rem, 1.55vw, 1.45rem);
+    line-height: 1.55;
+    color: color-mix(in srgb, var(--nx-paper) 46%, transparent);
+    pointer-events: none;
+  }
+  .nx-cx-caret {
+    display: inline-block;
+    width: 0.5em;
+    height: 1.15em;
+    margin-inline-start: 3px;
+    vertical-align: -0.2em;
+    background: var(--nx-hot);
+    box-shadow: 0 0 12px rgba(70,209,42,0.7);
+    animation: nx-cx-blink 1s steps(2, jump-none) infinite;
+  }
+  @keyframes nx-cx-blink { 50% { opacity: 0; } }
+
+  .nx-cx-prompts {
+    position: absolute;
+    inset-inline: clamp(1.4rem, 2.6vw, 2.3rem);
+    bottom: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    opacity: 0;
+    translate: 0 8px;
+    pointer-events: none;
+    transition: opacity 220ms ease, translate 300ms var(--nx-ease);
+  }
+  .nx-cx-prompts[data-show] { opacity: 1; translate: 0 0; pointer-events: auto; }
+  .nx-cx-chip {
+    padding: 0.42rem 0.8rem;
+    border: 1px solid var(--nx-line-strong);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--nx-hot) 7%, transparent);
+    color: var(--nx-green);
+    font-family: ${SANS};
+    font-size: clamp(0.72rem, 0.85vw, 0.82rem);
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+    transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease;
+  }
+  .nx-cx-chip:hover,
+  .nx-cx-chip:focus-visible {
+    border-color: var(--nx-hot);
+    background: color-mix(in srgb, var(--nx-hot) 14%, transparent);
+    color: var(--nx-paper);
+    outline: none;
+  }
+
+  .nx-cx-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.8rem;
+    padding-inline: clamp(0.9rem, 1.6vw, 1.3rem) 0.8rem;
+    border-top: 1px solid var(--nx-line);
+  }
+  .nx-cx-send { flex-shrink: 0; height: 54px; border: 1px solid transparent; cursor: pointer; }
+  .nx-cx-send .nx-btn-ic { width: 42px; height: 42px; }
+  .nx-cx-send:not(:disabled) { animation: nx-cx-arm 650ms var(--nx-ease); }
+  @keyframes nx-cx-arm { from { scale: 0.88; } }
+  .nx-cx-send:disabled {
+    border-color: var(--nx-line-strong);
+    background: transparent;
+    color: var(--nx-faint);
+    box-shadow: none;
+    cursor: default;
+  }
+  .nx-cx-send:disabled .nx-btn-ic { background: color-mix(in srgb, var(--nx-paper) 7%, transparent); color: var(--nx-faint); }
+  .nx-cx-send:disabled .nx-btn-ic svg:first-child { transform: none; }
+  .nx-cx-send:disabled .nx-btn-ic svg + svg { transform: translateX(-160%); }
+
+  /* voice note */
+  .nx-voice { display: flex; align-items: center; gap: 0.9rem; min-width: 0; }
+  .nx-voice-mic { position: relative; flex-shrink: 0; display: grid; place-items: center; width: 48px; height: 48px; }
+  .nx-voice-ring { position: absolute; inset: 0; border: 1px solid rgba(70,209,42,0.5); border-radius: 50%; pointer-events: none; }
+  .nx-voice[data-rec] .nx-voice-ring { border-color: rgba(239,68,68,0.55); }
+  .nx-voice-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--nx-hot);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--nx-hot) 8%, transparent);
+    color: var(--nx-hot);
+    cursor: pointer;
+    transition: background-color 250ms ease, color 250ms ease, border-color 250ms ease, box-shadow 350ms ease;
+  }
+  .nx-voice-btn:hover:not(:disabled),
+  .nx-voice-btn:focus-visible { background: var(--nx-hot); color: #031000; box-shadow: 0 0 26px rgba(70,209,42,0.5); outline: none; }
+  .nx-voice-btn:disabled { opacity: 0.3; cursor: default; }
+  .nx-voice[data-rec] .nx-voice-btn { border-color: #ef4444; background: rgba(239,68,68,0.12); color: #ef4444; box-shadow: 0 0 26px rgba(239,68,68,0.35); }
+  .nx-voice-stop { width: 13px; height: 13px; border-radius: 2px; background: currentColor; }
+  .nx-voice-info { min-width: 0; }
+  .nx-voice-status {
+    margin: 0;
+    font-family: ${MONO};
+    font-size: 0.64rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--nx-green);
+  }
+  .nx-voice-status[data-idle] { color: var(--nx-muted); }
+  .nx-voice[data-rec] .nx-voice-status { color: #ef4444; }
+  .nx-voice-wave { display: flex; align-items: flex-end; gap: 2px; height: 18px; margin-top: 0.4rem; }
+  .nx-voice-wave i { width: 2px; border-radius: 99px; background: #ef4444; transform-origin: bottom; }
+  .nx-voice-clips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
+  .nx-voice-clip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-block: 0.24rem;
+    padding-inline: 0.65rem 0.3rem;
+    border: 1px solid var(--nx-line-strong);
+    border-radius: 999px;
+    font-family: ${MONO};
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+    color: var(--nx-green);
+  }
+  .nx-voice-clip button {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .nx-voice-clip button:hover { background: color-mix(in srgb, var(--nx-hot) 16%, transparent); }
+  .nx-voice-err {
+    margin: 0;
+    flex-shrink: 0;
+    font-family: ${MONO};
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #ef4444;
+  }
+
+  /* ── under the box: the reassurance, and the guided route ── */
+  .nx-cx-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.5rem clamp(2rem, 5vw, 4rem);
+    max-width: 920px;
+    margin: clamp(1.8rem, 3.4vw, 2.8rem) auto 0;
+  }
+  .nx-cx-note {
+    max-width: 48ch;
+    margin: 0;
+    font-size: clamp(0.9rem, 1.02vw, 1.02rem);
+    line-height: 1.7;
+    color: var(--nx-muted);
+  }
+  .nx-cx-guide {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding-block: 0.9rem;
+    padding-inline: 1.25rem 0.9rem;
+    border: 1px solid var(--nx-line-strong);
+    background: transparent;
+    color: var(--nx-paper);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: color 250ms ease, border-color 250ms ease;
+  }
+  .nx-cx-guide::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--nx-hot);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 500ms var(--nx-ease);
+  }
+  [dir="rtl"] .nx-cx-guide::before { transform-origin: right center; }
+  .nx-cx-guide:hover,
+  .nx-cx-guide:focus-visible { border-color: var(--nx-hot); color: #031000; outline: none; }
+  .nx-cx-guide:hover::before,
+  .nx-cx-guide:focus-visible::before { transform: scaleX(1); }
+  .nx-cx-guide-dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    background: var(--nx-hot);
+    box-shadow: 0 0 10px rgba(70,209,42,0.8);
+    transition: background-color 250ms ease, box-shadow 250ms ease;
+  }
+  .nx-cx-guide:hover .nx-cx-guide-dot,
+  .nx-cx-guide:focus-visible .nx-cx-guide-dot { background: #031000; box-shadow: none; }
+  .nx-cx-guide-text { display: grid; gap: 0.3rem; }
+  .nx-cx-guide-text strong {
+    font-family: ${SANS};
+    font-size: clamp(0.98rem, 1.2vw, 1.12rem);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .nx-cx-guide-text span {
+    font-family: ${MONO};
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--nx-green);
+    transition: color 250ms ease;
+  }
+  .nx-cx-guide:hover .nx-cx-guide-text span,
+  .nx-cx-guide:focus-visible .nx-cx-guide-text span { color: #183210; }
+  .nx-cx-guide-arrow {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--nx-line-strong);
+    border-radius: 50%;
+    color: var(--nx-hot);
+    transition: background-color 250ms ease, border-color 250ms ease, translate 450ms var(--nx-ease);
+  }
+  .nx-cx-guide:hover .nx-cx-guide-arrow,
+  .nx-cx-guide:focus-visible .nx-cx-guide-arrow { border-color: #031000; background: #031000; translate: 3px 0; }
+  [dir="rtl"] .nx-cx-guide-arrow svg { scale: -1 1; }
+
+  @media (max-width: 760px) {
+    .nx-cx-foot { grid-template-columns: 1fr; }
+    .nx-cx-guide-text { flex: 1; }
+  }
+  @media (max-width: 520px) {
+    .nx-cx-corners i { width: 18px; height: 18px; }
+    .nx-voice { gap: 0.6rem; }
+    .nx-voice-status { font-size: 0.58rem; letter-spacing: 0.12em; }
+    .nx-cx-send { height: 48px; padding-inline-start: 1.2rem; }
+    .nx-cx-send .nx-btn-ic { width: 38px; height: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nx-cx-corners i,
+    .nx-cx-caret,
+    .nx-cx-send:not(:disabled) { animation: none; }
+    .nx-cx-corners i,
+    .nx-cx-guide::before,
+    .nx-cx-guide-arrow,
+    .nx-cx-prompts { transition: none; }
+  }
+`;
+
+/* ─── Typewriter — the example briefs type themselves into the empty box ─── */
+function useTypewriter(lines: string[], running: boolean) {
+  const [text, setText] = useState("");
+  // survives pauses, so the line picks up where it stopped
+  const progress = useRef({ line: 0, char: 0, deleting: false });
+
+  useEffect(() => {
+    if (!running) return;
+    let timer = 0;
+    const tick = () => {
+      const p = progress.current;
+      const full = lines[p.line];
+      if (!p.deleting) {
+        p.char = Math.min(full.length, p.char + 1);
+        setText(full.slice(0, p.char));
+        if (p.char === full.length) {
+          p.deleting = true;
+          timer = window.setTimeout(tick, 2200);
+          return;
+        }
+        timer = window.setTimeout(tick, 34 + Math.random() * 46);
+      } else {
+        p.char = Math.max(0, p.char - 1);
+        setText(full.slice(0, p.char));
+        if (p.char === 0) {
+          p.deleting = false;
+          p.line = (p.line + 1) % lines.length;
+          timer = window.setTimeout(tick, 420);
+          return;
+        }
+        timer = window.setTimeout(tick, 16);
+      }
+    };
+    timer = window.setTimeout(tick, 600);
+    return () => window.clearTimeout(timer);
+  }, [lines, running]);
+
+  return text;
+}
+
+/* ─── Heading words — the home page's word-by-word reveal markup ────── */
+function RevealWords({ text, accent = false }: { text: string; accent?: boolean }) {
+  const words = text.split(" ");
+  return (
+    <>
+      {words.map((word, i) => (
+        <Fragment key={i}>
+          <span className="nx-wm"><span className={accent ? "nx-w nx-accent" : "nx-w"}>{word}</span></span>
+          {i < words.length - 1 ? " " : null}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 /* ─── Main ──────────────────────────────────────────────────────────── */
 export default function NoxContactHome() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const boxRef     = useRef<HTMLDivElement>(null);
   const [message, setMessage]     = useState("");
   const [voice, setVoice]         = useState<Blob[]>([]);
   const [isRec, setIsRec]         = useState(false);
   const [taFocused, setTaFocused] = useState(false);
   const [stepModal, setStepModal] = useState(false);
+  const [live, setLive]           = useState(false); // on screen, and motion is welcome
 
   const hasMsg     = message.trim().length > 0;
   const hasVoice   = voice.length > 0;
   const hasPayload = hasMsg || hasVoice;
+  const typing     = live && !hasMsg && !taFocused && !isRec;
+  const typed      = useTypewriter(PROMPTS, typing);
+
+  // the example briefs only type while the box is on screen
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const observer = new IntersectionObserver(([entry]) => setLive(Boolean(entry?.isIntersecting) && !still.matches));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  // the dot field lights up under the pointer, and the box's edge catches the light
+  useEffect(() => {
+    const section = sectionRef.current;
+    const box = boxRef.current;
+    if (!section || !box) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let frame = 0, px = 0, py = 0;
+    const onMove = (e: PointerEvent) => {
+      px = e.clientX;
+      py = e.clientY;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const s = section.getBoundingClientRect();
+        const b = box.getBoundingClientRect();
+        section.style.setProperty("--mx", `${px - s.left}px`);
+        section.style.setProperty("--my", `${py - s.top}px`);
+        box.style.setProperty("--gx", `${px - b.left}px`);
+        box.style.setProperty("--gy", `${py - b.top}px`);
+        section.dataset.pointer = "on";
+      });
+    };
+    const onLeave = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      delete section.dataset.pointer;
+    };
+    section.addEventListener("pointermove", onMove);
+    section.addEventListener("pointerleave", onLeave);
+    return () => {
+      section.removeEventListener("pointermove", onMove);
+      section.removeEventListener("pointerleave", onLeave);
+      onLeave();
+    };
+  }, []);
 
   return (
-    <section className="tk-contact-home" style={{
-      position:   "relative",
-      overflow:   "hidden",
-      zIndex:     3,
-      borderTop:  `1px solid ${TK.line}`,
-      padding:    "clamp(6rem, 12vw, 14rem) clamp(1.5rem, 4vw, 3.5rem) clamp(6rem, 12vw, 14rem)",
-    }}>
+    <section ref={sectionRef} className="tk-contact-home nx-section nx-contact">
+      <style>{CONTACT_CSS}</style>
+      <div className="nx-contact-bg" aria-hidden="true">
+        <div className="nx-contact-dots" />
+        <div className="nx-contact-dots nx-contact-dots--lit" />
+        <div className="nx-contact-spot" />
+        <div className="nx-contact-horizon" />
+      </div>
 
-      {/* Dark overlay — kills the background animation noise */}
-      <div style={{
-        position:   "absolute",
-        inset:      0,
-        background: "var(--nox-ink)",
-        zIndex:     0,
-        pointerEvents: "none",
-      }} />
-
-      {/* All content above overlay */}
-      <div style={{ position: "relative", zIndex: 1 }}>
-
-      {/* Section heading */}
-      <div style={{ textAlign: "center", margin: "0 0 clamp(4rem, 7vw, 8rem)" }}>
-        <p style={{
-          fontFamily:    SANS,
-          fontSize:      "clamp(0.65rem, 0.85vw, 0.85rem)",
-          letterSpacing: "0.28em",
-          textTransform: "uppercase",
-          color:         TK.green,
-          opacity:       0.6,
-          margin:        "0 0 clamp(1rem, 1.8vw, 1.5rem)",
-        }}>/ get in touch</p>
-        <h2 style={{
-          fontFamily:    SANS,
-          fontWeight:    700,
-          fontSize:      "clamp(3rem, 7vw, 8rem)",
-          lineHeight:    0.92,
-          color:         TK.paper,
-          textTransform: "uppercase",
-          letterSpacing: "-0.03em",
-          margin:        "0 0 0.2em",
-        }}>Have something</h2>
-        <h2 style={{
-          fontFamily:  DISPLAY,
-          fontStyle:   "italic",
-          fontWeight:  700,
-          fontSize:    "clamp(3.2rem, 8vw, 9rem)",
-          lineHeight:  0.9,
-          color:       TK.green,
-          letterSpacing: "-0.03em",
-          margin:      "0 0 clamp(1rem,2vw,2rem)",
-        }}>you want to build?</h2>
-        <p style={{
-          fontFamily: SANS,
-          fontSize:   "clamp(0.85rem, 1.05vw, 1.05rem)",
-          lineHeight: 1.7,
-          color:      TK.green,
-          opacity:    0.65,
-          maxWidth:   520,
-          margin:     "0 auto",
-        }}>
+      <div className="nx-head">
+        <p className="nx-eyebrow nx-fade">/ get in touch</p>
+        <h2 className="nx-h2 nx-reveal" dir="auto">
+          <RevealWords text="Have something you" />{" "}
+          <RevealWords text="want to build?" accent />
+        </h2>
+        <p className="nx-lede nx-fade" dir="auto">
           No pressure. No confusing sales performance. Just a useful conversation.
         </p>
       </div>
 
-      {/* Two-column layout */}
-      <div style={{
-        display:             "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gap:                 "clamp(2.5rem, 5vw, 5rem)",
-        maxWidth:            1100,
-        margin:              "0 auto",
-      }}>
+      {/* The brief box — type it or say it */}
+      <div ref={boxRef} className="nx-cx-box" data-rec={isRec || undefined}>
+        <span className="nx-cx-corners" aria-hidden="true"><i /><i /><i /><i /></span>
 
-        {/* LEFT — description + guided brief card */}
-        <div>
-          <p style={{ fontFamily: SANS, fontSize: "clamp(0.95rem, 1.4vw, 1.4rem)", lineHeight: 1.65, color: TK.green, margin: 0 }}>
-            Clear brief? Great. Messy idea? Also great. Tell us what you are trying to create, fix, launch, or finally understand — and we will help you find the next smart step.
-            <br /><br />
-            <span style={{ color: TK.paper, fontSize: "clamp(0.95rem,1.2vw,1.2rem)", display: "block", textAlign: "left" }}>
-              You can also use the mic{" "}
-              <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: "inline-block", verticalAlign: "middle", marginBottom: 2 }}>
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                <line x1="12" y1="19" x2="12" y2="23"/>
-                <line x1="8" y1="23" x2="16" y2="23"/>
-              </svg>{" "}
-              button to <strong style={{ fontWeight: 700 }}>voice record your message</strong>.
-            </span>
-          </p>
-          <GuidedCard onClick={() => setStepModal(true)} />
+        <div className="nx-cx-field">
+          <textarea
+            id="nox-main-ta"
+            className="nx-cx-ta"
+            dir="auto"
+            value={message}
+            onChange={e => setMessage(e.target.value)}
+            onFocus={() => setTaFocused(true)}
+            onBlur={() => setTaFocused(false)}
+            aria-label="Describe the project, idea, or problem."
+            placeholder={typing ? "" : "Describe the project, idea, or problem."}
+          />
+          {typing && <p className="nx-cx-typer" dir="auto" aria-hidden="true">{typed}<b className="nx-cx-caret" /></p>}
+
+          {/* Quick prompts — only while the box is focused and empty */}
+          <div className="nx-cx-prompts" data-show={taFocused && !hasMsg && !isRec ? true : undefined}>
+            {PROMPTS.map(p => (
+              <button key={p} type="button" className="nx-cx-chip"
+                onMouseDown={e => e.preventDefault()}
+                onClick={() => setMessage(p)}
+              >{p}</button>
+            ))}
+          </div>
         </div>
 
-        {/* RIGHT — form card */}
-        <div style={{ position: "relative" }}>
-          <div style={{
-            border:        `1px solid ${TK.line}`,
-            background:    "var(--nox-form-card-bg, transparent)",
-            display:       "flex",
-            flexDirection: "column",
-            minHeight:     "clamp(320px, 48vh, 460px)",
-          }}>
-            {/* Textarea + suggestion overlay */}
-            <style>{`#nox-main-ta::placeholder{color:rgba(70,174,34,0.38)}`}</style>
-            <div style={{ position: "relative", flex: "1 1 auto", display: "flex", flexDirection: "column" }}>
-              <textarea
-                id="nox-main-ta"
-                value={message}
-                onChange={e => setMessage(e.target.value)}
-                onFocus={() => setTaFocused(true)}
-                onBlur={() => setTaFocused(false)}
-                placeholder="Describe the project, idea, or problem."
-                style={{
-                  flex:       "1 1 auto",
-                  minHeight:  "clamp(140px, 22vh, 220px)",
-                  resize:     "none",
-                  background: "var(--nox-field-bg)",
-                  border:     "none",
-                  outline:    "none",
-                  padding:    "clamp(1rem, 1.8vw, 1.5rem)",
-                  fontFamily: SANS,
-                  fontSize:   "clamp(0.95rem, 1.2vw, 1.2rem)",
-                  color:      TK.paper,
-                  lineHeight: 1.65,
-                }} />
-
-              {/* Quick-prompt chips — absolute overlay, only when focused + empty */}
-              <div style={{
-                position:   "absolute",
-                bottom:     "clamp(0.75rem, 1.2vw, 1rem)",
-                left:       "clamp(1rem, 1.8vw, 1.5rem)",
-                right:      "clamp(1rem, 1.8vw, 1.5rem)",
-                display:    "flex",
-                flexWrap:   "wrap",
-                gap:        "0.4rem",
-                opacity:    taFocused && !hasMsg && !isRec ? 1 : 0,
-                transform:  taFocused && !hasMsg && !isRec ? "translateY(0)" : "translateY(6px)",
-                transition: "opacity 180ms ease, transform 180ms ease",
-                pointerEvents: taFocused && !hasMsg && !isRec ? "auto" : "none",
-              }}>
-                {PROMPTS.map(p => (
-                  <button key={p} type="button"
-                    onMouseDown={e => e.preventDefault()}
-                    onClick={() => setMessage(p)}
-                    style={{
-                      padding:    "0.35rem 0.7rem",
-                      border:     `1px solid ${TK.line}`,
-                      background: "var(--nox-field-bg)",
-                      color:      TK.green,
-                      fontFamily: SANS,
-                      fontSize:   "clamp(0.68rem, 0.82vw, 0.82rem)",
-                      cursor:     "pointer",
-                      lineHeight: 1.3,
-                      opacity:    0.85,
-                      transition: "opacity 160ms ease, border-color 160ms ease",
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.borderColor = TK.green; }}
-                    onMouseLeave={e => { e.currentTarget.style.opacity = "0.85"; e.currentTarget.style.borderColor = TK.line; }}
-                  >{p}</button>
-                ))}
-              </div>
-            </div>
-
-            {/* Voice recorder */}
-            <div style={{ borderTop: `1px solid ${TK.line}` }}>
-              <NoxVoice onRecorded={setVoice} onRecordingChange={setIsRec} />
-            </div>
-          </div>
-
-          {/* Send button — floats bottom-right, appears when there's a payload */}
-          <div style={{
-            position:      "absolute",
-            bottom:        "clamp(1rem, 1.8vw, 1.5rem)",
-            right:         "clamp(1rem, 1.8vw, 1.5rem)",
-            zIndex:        2,
-            opacity:       hasPayload && !isRec ? 1 : 0,
-            pointerEvents: hasPayload && !isRec ? "auto" : "none",
-            transform:     hasPayload && !isRec ? "translateY(0) scale(1)" : "translateY(6px) scale(0.96)",
-            transition:    "opacity 220ms ease, transform 220ms ease",
-          }}>
-            <button type="button" onClick={() => setStepModal(true)} style={{
-              display:    "flex",
-              alignItems: "center",
-              gap:        "0.4rem",
-              padding:    "0.72rem clamp(1rem, 1.8vw, 1.5rem)",
-              background: TK.green,
-              border:     "none",
-              color:      TK.ink,
-              fontFamily: SANS, fontWeight: 700,
-              fontSize:   "clamp(0.82rem, 0.95vw, 0.95rem)",
-              cursor:     "pointer",
-            }}>
-              Send
-              <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
+        <div className="nx-cx-bar">
+          <NoxVoice onRecorded={setVoice} onRecordingChange={setIsRec} />
+          <button
+            type="button"
+            className="nx-btn nx-btn--primary nx-cx-send"
+            disabled={!hasPayload || isRec}
+            onClick={() => setStepModal(true)}
+          >
+            Send
+            <span className="nx-btn-ic" aria-hidden="true">
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </span>
+          </button>
         </div>
       </div>
 
-      </div>{/* end zIndex wrapper */}
+      <div className="nx-cx-foot">
+        <p className="nx-cx-note" dir="auto">
+          Clear brief? Great. Messy idea? Also great. Tell us what you are trying to create, fix, launch, or finally understand — and we will help you find the next smart step.
+        </p>
+        <GuidedCard onClick={() => setStepModal(true)} />
+      </div>
 
       {stepModal && <FocusedGuidedBriefModal onClose={() => setStepModal(false)} />}
     </section>

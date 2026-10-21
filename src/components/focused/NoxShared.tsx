@@ -27,7 +27,54 @@ export const TK = {
 
 export const SANS    = "'Syne', 'Inter', sans-serif";
 export const DISPLAY = "'Syne', 'Inter', sans-serif";
+/* Space Mono (next/font, loaded in the locale layout) for labels and meta */
+export const MONO    = "var(--font-mono-next, 'Space Mono'), ui-monospace, monospace";
 let _noxLogoCount = 0;
+
+/* ── arrow ↗ ────────────────────────────────────────────────────────── */
+export function ArrowUpRight({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 17 17 7M8 7h9v9" />
+    </svg>
+  );
+}
+
+/* ── decorative shapes lean toward the pointer, each by its data-depth ── */
+export function useShapeParallax(layerRef: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const layer   = layerRef.current;
+    const section = layer?.parentElement;
+    if (!layer || !section) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const shapes = Array.from(layer.querySelectorAll<HTMLElement>("[data-depth]"));
+    let targetX = 0, targetY = 0, x = 0, y = 0, frame = 0;
+
+    function loop() {
+      x += (targetX - x) * 0.07;
+      y += (targetY - y) * 0.07;
+      shapes.forEach((shape) => {
+        const depth = Number(shape.dataset.depth);
+        shape.style.translate = `${(x * depth * 70).toFixed(1)}px ${(y * depth * 70).toFixed(1)}px`;
+      });
+      frame = Math.abs(targetX - x) + Math.abs(targetY - y) > 0.002 ? requestAnimationFrame(loop) : 0;
+    }
+    function onMove(e: PointerEvent) {
+      const r = section!.getBoundingClientRect();
+      targetX = (e.clientX - r.left) / r.width - 0.5;
+      targetY = (e.clientY - r.top) / r.height - 0.5;
+      if (!frame) frame = requestAnimationFrame(loop);
+    }
+
+    section.addEventListener("pointermove", onMove);
+    return () => {
+      section.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(frame);
+    };
+  }, [layerRef]);
+}
 
 /* ── NOX animated logo — mouse-tracking eye ─────────────────────────── */
 export function NoxLogo({ height = 36 }: { height?: number }) {
@@ -38,7 +85,9 @@ export function NoxLogo({ height = 36 }: { height?: number }) {
   const blinking = useRef(false);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const OX = 610, OY = 181, MAX_R = 36;
+    let blinkSequence: ReturnType<typeof setInterval> | undefined;
 
     let rafId    = 0;
     let targetX  = 0, targetY  = 0;
@@ -82,6 +131,7 @@ export function NoxLogo({ height = 36 }: { height?: number }) {
           }
         }
       }, 16);
+      blinkSequence = seq;
     }
 
     // Random interval between 3000–4000 ms
@@ -115,6 +165,7 @@ export function NoxLogo({ height = 36 }: { height?: number }) {
       window.removeEventListener("mousemove", onMouseMove);
       cancelAnimationFrame(rafId);
       clearTimeout(blinkTimer);
+      clearInterval(blinkSequence);
     };
   }, []);
 
@@ -132,27 +183,34 @@ export function NoxLogo({ height = 36 }: { height?: number }) {
         </clipPath>
       </defs>
 
-      {/* N */}
-      <path fill="var(--nox-paper,#fff)" d="M326.83,361.07v-174.4C311.9,10.26,63.25,14.4,51.98,189.67v171.4H0v-182.39C12.84,12.64,218.29-64.44,331.34,65.21c59.25,67.94,46.42,147.87,45.41,231.35-.25,20.82.7,41.69.64,62.47,0,1.17-.07,1.29-1.09,2.04h-49.47Z"/>
+      {/* Each letter is a .nox-l group so the hero can stage their entrance */}
+      <g className="nox-l">
+        {/* N */}
+        <path fill="var(--nox-paper,#fff)" d="M326.83,361.07v-174.4C311.9,10.26,63.25,14.4,51.98,189.67v171.4H0v-182.39C12.84,12.64,218.29-64.44,331.34,65.21c59.25,67.94,46.42,147.87,45.41,231.35-.25,20.82.7,41.69.64,62.47,0,1.17-.07,1.29-1.09,2.04h-49.47Z"/>
+      </g>
 
-      {/* O — white ring */}
-      <path fill="var(--nox-paper,#fff)" d="M610.48,1.55c148.49-12.15,244.49,141.46,171.28,270.23-79.21,139.33-286.71,111.03-325.72-43.43C429.83,124.54,501.53,10.47,610.48,1.55Z"/>
+      <g className="nox-l">
+        {/* O — white ring */}
+        <path fill="var(--nox-paper,#fff)" d="M610.48,1.55c148.49-12.15,244.49,141.46,171.28,270.23-79.21,139.33-286.71,111.03-325.72-43.43C429.83,124.54,501.53,10.47,610.48,1.55Z"/>
 
-      {/* O — pupil: outer group translates with mouse, inner group handles blink scaleY */}
-      <g ref={pupilRef} clipPath={`url(#${clipId})`}>
-        <g ref={scaleRef}>
-          <path fill="var(--nox-ink,#000)" d="M746.24,265.73c77.26-70.56,54.62-197.48-39.64-239.96-118.98-53.62-229.75,70.86-181.05,186.05,36.05,85.28,149.89,118.57,220.69,53.91Z"/>
+        {/* O — pupil: outer group translates with mouse, inner group handles blink scaleY */}
+        <g clipPath={`url(#${clipId})`}>
+          <g ref={pupilRef}><g ref={scaleRef}>
+            <path fill="var(--nox-ink,#000)" d="M746.24,265.73c77.26-70.56,54.62-197.48-39.64-239.96-118.98-53.62-229.75,70.86-181.05,186.05,36.05,85.28,149.89,118.57,220.69,53.91Z"/>
+          </g></g>
         </g>
       </g>
 
-      {/* K */}
-      <path fill="var(--nox-paper,#fff)" d="M912.02,1.25c55.05,59.15,109.74,118.76,163.28,179.22-18.41,23.68-40.14,44.54-60.35,66.64-34.38,37.59-68.37,75.54-102.88,113.01-.85.85-1.9.85-3,1-16.05,2.14-38.93-.72-56.06-.09-1.38.05-8.67,2.44-7.45-.44l162.74-179.91L845.56,1.25h66.47Z"/>
+      <g className="nox-l">
+        {/* K */}
+        <path fill="var(--nox-paper,#fff)" d="M912.02,1.25c55.05,59.15,109.74,118.76,163.28,179.22-18.41,23.68-40.14,44.54-60.35,66.64-34.38,37.59-68.37,75.54-102.88,113.01-.85.85-1.9.85-3,1-16.05,2.14-38.93-.72-56.06-.09-1.38.05-8.67,2.44-7.45-.44l162.74-179.91L845.56,1.25h66.47Z"/>
 
-      {/* X — green triangle */}
-      <polygon fill="#46D12A" points="1224.36 1.25 1100.96 136.19 1067.9 101.22 1067.56 98.88 1156.9 1.25 1224.36 1.25"/>
+        {/* X — green triangle */}
+        <polygon fill="var(--nox-logo-accent, #46D12A)" points="1224.36 1.25 1100.96 136.19 1067.9 101.22 1067.56 98.88 1156.9 1.25 1224.36 1.25"/>
 
-      {/* X — white bottom */}
-      <path fill="var(--nox-paper,#fff)" d="M1157.9,361.07l-90.38-96.59,32.43-38.36c1.62,0,2.93,1.9,4,3,17.15,17.75,33.13,36.91,49.95,55,21.93,23.6,47.34,47.61,67.45,72.47.66.82,5.13,6.31,1.67,5.34-.53-.15-.88-.87-1.15-.87h-63.97Z"/>
+        {/* X — white bottom */}
+        <path fill="var(--nox-paper,#fff)" d="M1157.9,361.07l-90.38-96.59,32.43-38.36c1.62,0,2.93,1.9,4,3,17.15,17.75,33.13,36.91,49.95,55,21.93,23.6,47.34,47.61,67.45,72.47.66.82,5.13,6.31,1.67,5.34-.53-.15-.88-.87-1.15-.87h-63.97Z"/>
+      </g>
     </svg>
   );
 }
@@ -304,136 +362,470 @@ function ThemeToggle() {
 }
 
 /* ── Navbar ─────────────────────────────────────────────────────────── */
-export function NoxNavbar({ active }: { active?: string }) {
-  const headerRef = useRef<HTMLElement>(null);
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const MENU = [...NAV, { label: "contact", href: "/en/focused/contact" }];
 
-  /* Direct DOM mutation — zero React re-renders, silky CSS transition */
+const NAVBAR_CSS = `
+  .nox-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: clamp(72px, 7vw, 88px);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 clamp(1.25rem, 4vw, 3.5rem);
+    border-bottom: 1px solid transparent;
+    transition: height 420ms ${EASE}, background-color 420ms ease, border-color 420ms ease;
+  }
+  .nox-navbar[data-overlay="true"] { position: fixed; left: 0; right: 0; }
+  .nox-navbar[data-scrolled="true"],
+  .nox-navbar[data-menu="open"] {
+    height: 64px;
+    background-color: color-mix(in srgb, var(--nox-ink, #000) 72%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border-bottom-color: rgba(70,174,34,0.16);
+  }
+  .nox-brand {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    transition: opacity 240ms ease;
+  }
+  .nox-brand:hover { opacity: 0.82; }
+
+  /* center nav — a pill that slides between links */
+  .nox-nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid rgba(70,174,34,0.2);
+    background: color-mix(in srgb, var(--nox-ink, #000) 55%, transparent);
+  }
+  .nox-nav-pill {
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 0;
+    border-radius: 999px;
+    background: rgba(70,209,42,0.12);
+    box-shadow: inset 0 0 0 1px rgba(70,209,42,0.4), 0 0 26px rgba(70,209,42,0.16);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 520ms ${EASE}, width 520ms ${EASE}, opacity 260ms ease;
+  }
+  .nox-nav-link {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 1.05rem;
+    border-radius: 999px;
+    font-family: ${SANS};
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-decoration: none;
+    color: color-mix(in srgb, var(--nox-paper, #fff) 60%, transparent);
+    transition: color 240ms ease;
+  }
+  .nox-nav-link:hover,
+  .nox-nav-link:focus-visible,
+  .nox-nav-link[aria-current="page"] { color: ${TK.greenHot}; }
+  .nox-nav-link:focus-visible { outline: none; }
+
+  /* right side */
+  .nox-actions {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+  .nox-locale .locale-control {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(70,174,34,0.2);
+    direction: ltr;
+  }
+  .nox-locale .locale-control span { display: none; }
+  .nox-locale .locale-control button {
+    height: 30px;
+    min-width: 36px;
+    padding: 0 0.6rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+    font-family: ${MONO};
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    color: color-mix(in srgb, var(--nox-paper, #fff) 45%, transparent);
+    transition: color 200ms ease, background-color 200ms ease;
+  }
+  .nox-locale .locale-control button:hover { color: ${TK.greenHot}; }
+  .nox-locale .locale-control button[aria-current="true"] {
+    background: rgba(70,209,42,0.14);
+    color: ${TK.greenHot};
+  }
+  .nox-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    height: 42px;
+    padding: 0 5px 0 1.15rem;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    background: ${TK.greenHot};
+    color: #041400;
+    font-family: ${SANS};
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 8px 30px -12px rgba(70,209,42,0.7);
+    transition: box-shadow 400ms ease, transform 400ms ${EASE};
+  }
+  .nox-cta:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 44px -10px rgba(70,209,42,0.95);
+  }
+  .nox-cta-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #041400;
+    color: ${TK.greenHot};
+    transition: transform 520ms ${EASE};
+  }
+  .nox-cta:hover .nox-cta-icon { transform: rotate(45deg); }
+
+  .nox-burger {
+    display: none;
+    position: relative;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(70,174,34,0.32);
+    background: transparent;
+    cursor: pointer;
+  }
+  .nox-burger span {
+    position: absolute;
+    left: 13px;
+    right: 13px;
+    height: 1.5px;
+    border-radius: 2px;
+    background: ${TK.greenHot};
+    transition: top 420ms ${EASE}, transform 420ms ${EASE};
+  }
+  .nox-burger span:first-child { top: 17px; }
+  .nox-burger span:last-child { top: 25px; }
+  .nox-navbar[data-menu="open"] .nox-burger span:first-child { top: 21px; transform: rotate(45deg); }
+  .nox-navbar[data-menu="open"] .nox-burger span:last-child { top: 21px; transform: rotate(-45deg); }
+
+  /* reading progress along the bottom edge */
+  .nox-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    transform: scaleX(0);
+    transform-origin: left center;
+    background: linear-gradient(90deg, rgba(70,209,42,0), ${TK.greenHot});
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 400ms ease;
+  }
+  .nox-navbar[data-scrolled="true"] .nox-progress { opacity: 1; }
+  [dir="rtl"] .nox-progress {
+    transform-origin: right center;
+    background: linear-gradient(270deg, rgba(70,209,42,0), ${TK.greenHot});
+  }
+
+  /* mobile menu */
+  .nox-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 1.8rem;
+    padding: 96px clamp(1.25rem, 5vw, 3rem) clamp(2rem, 6vh, 3rem);
+    overflow-y: auto;
+    background-color: var(--nox-ink, #000);
+    background-image:
+      radial-gradient(ellipse 80% 55% at 85% 0%, rgba(70,209,42,0.14), transparent 70%),
+      linear-gradient(rgba(70,174,34,0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(70,174,34,0.07) 1px, transparent 1px);
+    background-size: auto, 48px 48px, 48px 48px;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 700ms cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  .nox-menu[data-open="true"] { clip-path: inset(0 0 0 0); }
+  .nox-menu-label {
+    margin: 0;
+    font-family: ${MONO};
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: ${TK.green};
+  }
+  .nox-menu-links { display: flex; flex-direction: column; }
+  .nox-menu-link {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid rgba(70,174,34,0.14);
+    font-family: ${SANS};
+    font-size: clamp(2.1rem, 9vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-transform: capitalize;
+    text-decoration: none;
+    color: var(--nox-paper, #fff);
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 600ms ease, transform 800ms ${EASE}, color 240ms ease;
+  }
+  .nox-menu[data-open="true"] .nox-menu-link { opacity: 1; transform: none; }
+  .nox-menu-link:hover,
+  .nox-menu-link[aria-current="page"] { color: ${TK.greenHot}; }
+  .nox-menu-n {
+    font-family: ${MONO};
+    font-size: 0.7rem;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    color: ${TK.green};
+  }
+  .nox-menu-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  @media (max-width: 960px) {
+    .nox-navbar { grid-template-columns: 1fr auto; }
+    .nox-nav,
+    .nox-actions > .nox-locale { display: none; }
+    .nox-burger { display: inline-block; }
+  }
+  @media (max-width: 520px) {
+    .nox-actions > .nox-cta { display: none; }
+  }
+  @media (min-width: 961px) {
+    .nox-menu { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nox-navbar, .nox-nav-pill, .nox-menu, .nox-menu-link { transition: none; }
+  }
+`;
+
+function placeNavHighlight(pill: HTMLElement | null, link: HTMLElement | null | undefined) {
+  if (!pill) return;
+  if (!link) {
+    pill.style.opacity = "0";
+    return;
+  }
+  pill.style.opacity = "1";
+  pill.style.width = `${link.offsetWidth}px`;
+  pill.style.transform = `translateX(${link.offsetLeft}px)`;
+}
+
+function currentNavLink(nav: HTMLElement | null) {
+  return nav?.querySelector<HTMLElement>("[aria-current='page']");
+}
+
+/* overlay: the navbar floats over the page's hero instead of taking space above it */
+export function NoxNavbar({ active, overlay = false }: { active?: string; overlay?: boolean }) {
+  const headerRef   = useRef<HTMLElement>(null);
+  const navRef      = useRef<HTMLElement>(null);
+  const pillRef     = useRef<HTMLSpanElement>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const current = active === "work" ? "our work" : active;
+
+  /* Glass state + reading progress — direct DOM writes, zero re-renders.
+     An overlay navbar turns to glass on the first scroll; an in-flow one shifts
+     the page as it shrinks, so it holds off until 40px down. */
   useEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-    function onScroll() {
-      if (!el) return;
-      if (window.scrollY > 40) {
-        el.style.height = "56px";
-      } else {
-        el.style.height = "";
-      }
+    const threshold = overlay ? 0 : 40;
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const header = headerRef.current;
+      if (!header) return;
+      const y   = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      header.dataset.scrolled = y > threshold ? "true" : "false";
+      progressRef.current?.style.setProperty("transform", `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`);
     }
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [overlay]);
+
+  /* The pill rests on the current page and slides to whatever is hovered */
+  useEffect(() => {
+    const pill = pillRef.current;
+    if (pill) {
+      pill.style.transition = "none";
+      placeNavHighlight(pill, currentNavLink(navRef.current));
+      void pill.offsetWidth;
+      pill.style.transition = "";
+    }
+    const onResize = () => placeNavHighlight(pillRef.current, currentNavLink(navRef.current));
+    window.addEventListener("resize", onResize);
+    document.fonts?.ready.then(onResize).catch(() => {});
+    return () => window.removeEventListener("resize", onResize);
+  }, [current]);
+
+  /* Mobile menu: hold the page still while it is open */
+  useEffect(() => {
+    if (!menuOpen) return;
+    const lenis = window.__lenis;
+    const previousOverflow = document.body.style.overflow;
+    lenis?.stop();
+    document.body.style.overflow = "hidden";
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    function onResize() {
+      if (window.innerWidth > 960) setMenuOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      lenis?.start();
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [menuOpen]);
+
+  const restHighlight = () => placeNavHighlight(pillRef.current, currentNavLink(navRef.current));
 
   return (
     <>
-      <style>{`
-        .nox-navbar {
-          position: sticky;
-          top: 0;
-          z-index: 100;
-          height: clamp(72px, 7vw, 88px);
-          background: ${TK.ink};
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 0 clamp(1.5rem, 4vw, 3.5rem);
-          border-bottom: 1px solid ${TK.lineFaint};
-          transition: height 380ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
-          will-change: height;
-        }
-        .nox-nav-link {
-          font-family: ${SANS};
-          font-size: clamp(0.76rem, 0.92vw, 0.92rem);
-          color: ${TK.green};
-          text-decoration: none;
-          letter-spacing: 0.04em;
-          text-transform: uppercase;
-          border-bottom: 1px solid transparent;
-          padding-bottom: 3px;
-          transition: color 160ms ease, border-color 160ms ease;
-        }
-        .nox-nav-link:hover { color: ${TK.greenHot}; }
-        .nox-nav-link.active { color: ${TK.greenHot}; border-bottom-color: ${TK.greenHot}; }
-        .nox-cta {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.4rem;
-          padding: 0 clamp(1rem, 1.4vw, 1.4rem);
-          height: 34px;
-          background: transparent;
-          color: ${TK.green};
-          border: 1px solid ${TK.line};
-          font-size: clamp(0.7rem, 0.82vw, 0.82rem);
-          font-family: ${SANS};
-          font-weight: 600;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          text-decoration: none;
-          white-space: nowrap;
-          transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
-        }
-        .nox-cta:hover {
-          background: ${TK.green};
-          border-color: ${TK.green};
-          color: ${TK.ink};
-        }
-        .nox-locale .locale-control {
-          display: flex;
-          align-items: center;
-          gap: 0.3rem;
-          direction: ltr;
-        }
-        .nox-locale .locale-control button {
-          font-family: ${SANS};
-          font-size: 0.68rem;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
-          color: ${TK.textFaint};
-          background: none;
-          border: none;
-          cursor: pointer;
-          padding: 0;
-          transition: color 160ms ease;
-        }
-        .nox-locale .locale-control span {
-          color: ${TK.textFaint};
-          font-size: 0.6rem;
-        }
-        .nox-locale .locale-control button:hover { color: ${TK.green}; }
-        .nox-locale .locale-control button[aria-current="true"] { color: ${TK.green}; font-weight: 700; }
-      `}</style>
+      <style>{NAVBAR_CSS}</style>
 
-      <header ref={headerRef} className="nox-navbar">
+      <header ref={headerRef} className="nox-navbar" data-overlay={overlay ? "true" : undefined} data-scrolled="false" data-menu={menuOpen ? "open" : "closed"}>
         {/* Logo */}
-        <Link href="/en/focused" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
-          <NoxLogo height={32} />
+        <Link href="/en/focused" className="nox-brand" aria-label="NOX Studio home">
+          <NoxLogo height={30} />
         </Link>
 
         {/* Center nav */}
-        <nav style={{
-          display:   "flex",
-          gap:       "clamp(1.5rem, 3vw, 3rem)",
-          position:  "absolute",
-          left:      "50%",
-          transform: "translateX(-50%)",
-        }}>
+        <nav
+          ref={navRef}
+          className="nox-nav"
+          aria-label="Main"
+          onMouseLeave={restHighlight}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) restHighlight();
+          }}
+        >
+          <span ref={pillRef} className="nox-nav-pill" aria-hidden="true" />
           {NAV.map(({ label, href }) => (
             <Link
               key={label}
               href={href}
-              className={`nox-nav-link${active === label ? " active" : ""}`}
+              className="nox-nav-link"
+              aria-current={current === label ? "page" : undefined}
+              onMouseEnter={(e) => placeNavHighlight(pillRef.current, e.currentTarget)}
+              onFocus={(e) => placeNavHighlight(pillRef.current, e.currentTarget)}
             >{label}</Link>
           ))}
         </nav>
 
-        {/* Right: lang + CTA */}
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+        {/* Right: lang + CTA (+ menu toggle on small screens) */}
+        <div className="nox-actions">
           <HeaderLocaleControl theme="focused" className="nox-locale" />
 
           <button type="button" onClick={() => openContactFormPopup()} className="nox-cta">
             Let&apos;s talk
+            <span className="nox-cta-icon"><ArrowUpRight size={13} /></span>
+          </button>
+
+          <button
+            type="button"
+            className="nox-burger"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="nox-mobile-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span /><span />
           </button>
         </div>
+
+        <span ref={progressRef} className="nox-progress" aria-hidden="true" />
       </header>
+
+      <div id="nox-mobile-menu" className="nox-menu" data-open={menuOpen ? "true" : "false"} inert={!menuOpen}>
+        <p className="nox-menu-label">/ menu</p>
+        <nav className="nox-menu-links" aria-label="Mobile">
+          {MENU.map(({ label, href }, i) => (
+            <Link
+              key={label}
+              href={href}
+              className="nox-menu-link"
+              aria-current={current === label ? "page" : undefined}
+              style={{ transitionDelay: menuOpen ? `${140 + i * 60}ms` : "0ms" }}
+              onClick={() => setMenuOpen(false)}
+            >
+              <span className="nox-menu-n">{String(i + 1).padStart(2, "0")}</span>
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="nox-menu-foot">
+          <HeaderLocaleControl theme="focused" className="nox-locale" />
+          <button
+            type="button"
+            className="nox-cta"
+            onClick={() => {
+              setMenuOpen(false);
+              openContactFormPopup();
+            }}
+          >
+            Let&apos;s talk
+            <span className="nox-cta-icon"><ArrowUpRight size={13} /></span>
+          </button>
+        </div>
+      </div>
+
       <ContactFormPopup theme="focused" />
     </>
   );
@@ -798,7 +1190,12 @@ export function ClientCarousel({ clients }: { clients: ClientItem[] }) {
   const doubled = [...clients, ...clients];
   return (
     <div
-      style={{ overflow: "hidden", padding: "clamp(2.5rem,4vw,4.5rem) 0", touchAction: "pan-y", cursor: "grab", userSelect: "none" }}
+      style={{
+        overflow: "hidden", padding: "clamp(2.5rem,4vw,4.5rem) 0", touchAction: "pan-y", cursor: "grab", userSelect: "none",
+        /* logos fade in and out at the edges instead of being cut off */
+        WebkitMaskImage: "linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)",
+        maskImage:       "linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)",
+      }}
       onMouseEnter={() => { pauseRef.current = true; }}
       onMouseLeave={() => { if (!dragRef.current.active) pauseRef.current = false; }}
       onPointerDown={onPointerDown}
@@ -867,171 +1264,194 @@ const MUSTS = [
   { n: "04", text: "Honesty.",  sub: "We suggest what makes sense, not what makes the invoice bigger." },
 ];
 
-function MustRow({ m, i }: { m: typeof MUSTS[0]; i: number }) {
-  const [hov, setHov] = useState(false);
-  return (
-    <div
-      className="tk-must-row"
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        position:   "relative",
-        overflow:   "hidden",
-        flex:       1,
-        display:    "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        borderBottom: i < MUSTS.length - 1 ? `1px solid ${TK.line}` : "none",
-        background: hov ? TK.green : "transparent",
-        transition: "background 420ms cubic-bezier(0.22,1,0.36,1)",
-        cursor:     "default",
-      }}
-    >
-      {/* watermark number */}
-      <span aria-hidden="true" style={{
-        position:      "absolute",
-        right:         "clamp(1rem, 3vw, 3rem)",
-        top:           "50%",
-        transform:     "translateY(-50%)",
-        fontFamily:    DISPLAY,
-        fontStyle:     "italic",
-        fontWeight:    700,
-        fontSize:      "clamp(9rem, 24vw, 28rem)",
-        lineHeight:    1,
-        letterSpacing: "-0.04em",
-        color:         hov ? "rgba(0,0,0,0.07)" : "rgba(70,174,34,0.055)",
-        userSelect:    "none",
-        pointerEvents: "none",
-        transition:    "color 420ms ease",
-      }}>{m.n}</span>
+/* The outlined words fill with green as they scroll through the viewport —
+   the home page drives background-size on .tk-must-word with a scrubbed tween. */
+const MUSTS_CSS = `
+  .nox-musts {
+    background: ${TK.ink};
+    border-top: 1px solid rgba(70,174,34,0.16);
+  }
+  .nox-musts-head {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1.5rem;
+    padding: clamp(2rem, 3.5vw, 3.5rem) clamp(1.25rem, 4vw, 3.5rem);
+    border-bottom: 1px solid rgba(70,174,34,0.16);
+  }
+  .nox-musts-eyebrow,
+  .nox-musts-count {
+    font-family: ${MONO};
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: ${TK.green};
+  }
+  .nox-musts-eyebrow {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .nox-musts-eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: ${TK.greenHot};
+    box-shadow: 0 0 12px rgba(70,209,42,0.8);
+  }
+  .nox-musts-count { justify-self: end; opacity: 0.6; }
+  .nox-musts-title {
+    margin: 0;
+    text-align: center;
+    font-family: ${SANS};
+    font-size: clamp(2rem, 5vw, 5rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+    color: ${TK.paper};
+  }
 
-      <div style={{
-        display:             "grid",
-        gridTemplateColumns: "clamp(32px, 3.5vw, 52px) 1fr clamp(140px, 25vw, 380px)",
-        alignItems:          "center",
-        gap:                 "clamp(0.75rem, 2vw, 2.5rem)",
-        padding:             "clamp(2rem, 5vw, 5.5rem) clamp(1.5rem, 4vw, 3.5rem)",
-        position:            "relative",
-        zIndex:              1,
-      }}>
+  .nox-must-row {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid rgba(70,174,34,0.16);
+    cursor: default;
+    transition: background-color 500ms ${EASE};
+  }
+  .nox-must-row:last-child { border-bottom: 0; }
+  .nox-must-row:hover { background-color: ${TK.green}; }
 
-        {/* index */}
-        <span style={{
-          fontFamily:    SANS,
-          fontSize:      "clamp(0.58rem, 0.75vw, 0.75rem)",
-          letterSpacing: "0.22em",
-          color:         hov ? "rgba(0,0,0,0.45)" : TK.green,
-          transition:    "color 300ms ease",
-          alignSelf:     "flex-start",
-          paddingTop:    "0.5em",
-        }}>{m.n}</span>
+  /* watermark number */
+  .nox-must-mark {
+    position: absolute;
+    inset-inline-end: clamp(1rem, 3vw, 3rem);
+    top: 50%;
+    translate: 0 -50%;
+    font-family: ${DISPLAY};
+    font-style: italic;
+    font-size: clamp(9rem, 24vw, 28rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: rgba(70,174,34,0.055);
+    pointer-events: none;
+    user-select: none;
+    transition: color 500ms ease;
+  }
+  .nox-must-row:hover .nox-must-mark { color: rgba(0,0,0,0.08); }
 
-        {/* big italic word — outline ghost → solid on hover */}
-        <em style={{
-          fontFamily:       DISPLAY,
-          fontStyle:        "italic",
-          fontWeight:       700,
-          fontSize:         "clamp(4rem, 11vw, 13rem)",
-          lineHeight:       0.88,
-          letterSpacing:    "-0.03em",
-          display:          "block",
-          color:            hov ? TK.ink : "transparent",
-          WebkitTextStroke: hov ? "1px transparent" : `1.5px ${TK.textMuted}`,
-          transition:       "color 360ms cubic-bezier(0.22,1,0.36,1), -webkit-text-stroke-color 360ms ease",
-        }}>{m.text}</em>
+  .nox-must-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: clamp(32px, 3.5vw, 52px) 1fr clamp(170px, 26vw, 400px);
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 2.5rem);
+    padding: clamp(2rem, 5vw, 5.5rem) clamp(1.25rem, 4vw, 3.5rem);
+  }
+  .nox-must-n {
+    align-self: start;
+    padding-top: 0.7em;
+    font-family: ${MONO};
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: ${TK.green};
+    transition: color 300ms ease;
+  }
+  .nox-must-row:hover .nox-must-n { color: rgba(0,0,0,0.5); }
 
-        {/* body copy */}
-        <div>
-          <p style={{
-            fontFamily: SANS,
-            fontSize:   "clamp(0.82rem, 1.05vw, 1.1rem)",
-            lineHeight: 1.65,
-            color:      hov ? TK.ink : TK.green,
-            margin:     0,
-            transition: "color 300ms ease",
-          }}>{m.sub}</p>
-          {/* read-more pill — only visible on hover */}
-          <span style={{
-            display:       "inline-flex",
-            alignItems:    "center",
-            gap:           6,
-            marginTop:     12,
-            fontFamily:    SANS,
-            fontWeight:    600,
-            fontSize:      "clamp(0.65rem, 0.78vw, 0.78rem)",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            color:         TK.ink,
-            opacity:       hov ? 1 : 0,
-            transform:     hov ? "translateY(0)" : "translateY(6px)",
-            transition:    "opacity 280ms ease 60ms, transform 320ms cubic-bezier(0.22,1,0.36,1) 60ms",
-          }}>
-            <span style={{
-              display:      "inline-block",
-              width:        16,
-              height:       1,
-              background:   TK.ink,
-              verticalAlign:"middle",
-            }}/>
-            principle {m.n}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
+  /* big italic word — outline ghost that fills on scroll, solid ink on hover.
+     background-clip: text only paints inside the box, so the padding (paid
+     back by the negative margin) reaches the y's tail and the italic lean. */
+  .nox-must-word {
+    justify-self: start;
+    display: inline-block;
+    padding: 0.08em 0.22em 0.3em 0.06em;
+    margin: -0.08em -0.22em -0.3em -0.06em;
+    font-family: ${DISPLAY};
+    font-style: italic;
+    font-size: clamp(3.4rem, 11vw, 13rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--must-stroke, color-mix(in srgb, var(--nox-paper, #fff) 40%, transparent));
+    background-image: linear-gradient(90deg, ${TK.greenHot}, #46ae22);
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    transition: color 400ms ease, -webkit-text-stroke-color 400ms ease;
+  }
+  .nox-must-row:hover .nox-must-word {
+    color: ${TK.ink};
+    -webkit-text-stroke-color: transparent;
+    background-image: none;
+  }
+
+  .nox-must-copy p {
+    margin: 0;
+    font-size: clamp(0.86rem, 1.05vw, 1.1rem);
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--nox-paper, #fff) 66%, transparent);
+    transition: color 300ms ease;
+  }
+  .nox-must-row:hover .nox-must-copy p { color: ${TK.ink}; }
+  .nox-must-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.8rem;
+    font-family: ${MONO};
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: ${TK.ink};
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 280ms ease 60ms, transform 320ms ${EASE} 60ms;
+  }
+  .nox-must-pill i { width: 18px; height: 1px; background: currentColor; }
+  .nox-must-row:hover .nox-must-pill { opacity: 1; transform: none; }
+
+  @media (max-width: 860px) {
+    .nox-musts-head { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .nox-musts-eyebrow, .nox-musts-count { justify-self: center; }
+    .nox-must-grid { grid-template-columns: auto 1fr; row-gap: 1rem; }
+    .nox-must-copy { grid-column: 1 / -1; }
+  }
+`;
 
 export function NoxMusts() {
   return (
-    <section className="tk-musts" style={{
-      background:    TK.ink,
-      borderTop:     `1px solid ${TK.line}`,
-      display:       "flex",
-      flexDirection: "column",
-    }}>
+    <section className="tk-musts nox-musts">
+      <style>{MUSTS_CSS}</style>
 
       {/* header row */}
-      <div style={{
-        display:        "flex",
-        justifyContent: "space-between",
-        alignItems:     "baseline",
-        padding:        "clamp(1.5rem, 2.5vw, 2.5rem) clamp(1.5rem, 4vw, 3.5rem)",
-        borderBottom:   `1px solid ${TK.line}`,
-        flexShrink:     0,
-      }}>
-        <span style={{
-          fontFamily:    SANS,
-          fontSize:      "clamp(0.62rem, 0.82vw, 0.82rem)",
-          letterSpacing: "0.28em",
-          textTransform: "uppercase",
-          color:         TK.green,
-        }}>/ our musts</span>
-
-        <h2 style={{
-          fontFamily:    SANS,
-          fontWeight:    700,
-          fontSize:      "clamp(2rem, 5vw, 5rem)",
-          lineHeight:    1,
-          color:         TK.paper,
-          textTransform: "uppercase",
-          letterSpacing: "-0.02em",
-          margin:        0,
-          textAlign:     "center",
-          flex:          1,
-        }}>what we never compromise</h2>
-
-        <span style={{
-          fontFamily:    SANS,
-          fontSize:      "clamp(0.62rem, 0.82vw, 0.82rem)",
-          letterSpacing: "0.18em",
-          color:         TK.green,
-          opacity:       0.5,
-        }}>04 principles</span>
+      <div className="nox-musts-head">
+        <span className="nox-musts-eyebrow">/ our musts</span>
+        <h2 className="nox-musts-title">what we never compromise</h2>
+        <span className="nox-musts-count">04 principles</span>
       </div>
 
-      {/* principle rows — fill remaining viewport height equally */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-        {MUSTS.map((m, i) => <MustRow key={i} m={m} i={i} />)}
+      {/* principle rows */}
+      <div>
+        {MUSTS.map((m) => (
+          <div key={m.n} className="tk-must-row nox-must-row">
+            <span aria-hidden="true" className="nox-must-mark">{m.n}</span>
+            <div className="nox-must-grid">
+              <span className="nox-must-n">{m.n}</span>
+              <em className="tk-must-word nox-must-word" dir="auto">{m.text}</em>
+              <div className="nox-must-copy" dir="auto">
+                <p>{m.sub}</p>
+                <span className="nox-must-pill"><i aria-hidden="true" />principle {m.n}</span>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -1077,19 +1497,9 @@ const FOOTER_PAGES: [string, string][] = [
   ["contact",  "contact"],
 ];
 
-const FOOTER_NATIONS = [
-  { name: "Saudi Arabia",         code: "sa" },
-  { name: "United Arab Emirates", code: "ae" },
-  { name: "Egypt",                code: "eg" },
-  { name: "Turkey",               code: "tr" },
-  { name: "Syria",                code: "sy" },
-  { name: "Lebanon",              code: "lb" },
-  { name: "Austria",              code: "at" },
-  { name: "Germany",              code: "de" },
-];
+const FOOTER_EMAIL = "hello@noxdevs.com";
 
-const FOOTER_EMAILS = [
-  "HELLO@NOXDEVS.COM",
+const FOOTER_TEAM = [
   "tony@noxstudio.dev",
   "almotassem@noxstudio.dev",
   "rami@noxstudio.dev",
@@ -1103,241 +1513,319 @@ const FOOTER_SOCIALS: [string, string, React.ReactNode][] = [
   ["GitHub",    "#", <GitHubIcon key="gh" />],
 ];
 
-export function NoxFooter() {
-  const [email, setEmail] = useState("");
-  const FG  = "#0b2007";                   // dark green text on green bg
-  const FGA = "rgba(11,32,7,0.65)";        // dimmed variant
-  const PAD = "clamp(1.5rem, 4vw, 3.5rem)";
-  const COL_BORDER = "1px solid rgba(11,32,7,0.22)";
+const FOOTER_CSS = `
+  .nox-footer {
+    --nxf-ink: ${TK.paper};
+    --nxf-dim: ${TK.textMuted};
+    --nxf-rule: ${TK.border};
+    --nxf-pad: clamp(1.25rem, 4vw, 3.5rem);
+    position: relative; overflow: hidden; background: ${TK.ink}; color: var(--nxf-ink);
+    font-family: ${SANS}; border-top: 1px solid var(--nxf-rule);
+  }
+  .nox-footer { isolation: isolate; --nxf-mx: 50%; --nxf-my: 25%; }
+  .nxf-atmosphere { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .nxf-dots, .nxf-pointer-light, .nxf-lit-dots { position: absolute; inset: 0; }
+  .nxf-dots {
+    background: radial-gradient(circle, color-mix(in srgb, ${TK.paper} 13%, transparent) 1px, transparent 1.4px) 50% 0 / 28px 28px;
+    mask-image: linear-gradient(transparent, #000 8%, #000 75%, transparent);
+  }
+  .nxf-atmosphere::before, .nxf-atmosphere::after { content: ""; position: absolute; left: 50%; translate: -50% 0; width: min(1200px, 120%); height: 380px; background: radial-gradient(ellipse, rgba(70,209,42,.13), rgba(70,209,42,.035) 45%, transparent 70%); }
+  .nxf-atmosphere::before { top: 5%; }
+  .nxf-atmosphere::after { bottom: 0; height: 280px; opacity: .7; }
+  .nxf-pointer-light { background: radial-gradient(560px circle at var(--nxf-mx) var(--nxf-my), rgba(70,209,42,.1), transparent 65%); }
+  .nxf-lit-dots {
+    background: radial-gradient(circle, rgba(70,209,42,.8) 1px, transparent 1.6px) 50% 0 / 28px 28px;
+    mask-image: radial-gradient(240px circle at var(--nxf-mx) var(--nxf-my), #000, transparent 75%);
+  }
+  .nxf-pointer-light, .nxf-lit-dots { opacity: 0; transition: opacity 500ms ease; }
+  .nox-footer[data-pointer] .nxf-pointer-light, .nox-footer[data-pointer] .nxf-lit-dots { opacity: 1; }
+  .nxf-frame { position: absolute; inset: 22px var(--nxf-pad); pointer-events: none; }
+  .nxf-frame i { position: absolute; width: 20px; height: 20px; border: 0 solid rgba(70,209,42,.5); }
+  .nxf-frame i:nth-child(1) { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+  .nxf-frame i:nth-child(2) { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+  .nxf-frame i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+  .nxf-frame i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+  .nxf-band { position: relative; }
+  .nxf-band::before { content: ""; position: absolute; height: 1px; top: -1px; inset-inline: 0; background: linear-gradient(90deg, transparent, rgba(70,209,42,.65), transparent); box-shadow: 0 4px 25px rgba(70,209,42,.2); pointer-events: none; }
+  .nox-footer ::selection { background: ${TK.greenHot}; color: #000; }
+  .nox-footer :is(a, button):focus-visible { outline: 2px solid ${TK.greenHot}; outline-offset: 5px; }
+  .nxf-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3rem; padding: clamp(3rem, 6vw, 6rem) var(--nxf-pad); }
+  .nxf-intro { min-width: 0; }
+  .nxf-kicker, .nxf-eyebrow { margin: 0 0 1.4rem; font-family: ${MONO}; font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: ${TK.green}; }
+  .nxf-kicker { display: flex; align-items: center; gap: .65rem; }
+  .nxf-kicker::before { content: ""; width: 6px; height: 6px; background: ${TK.greenHot}; box-shadow: 0 0 12px rgba(70,209,42,.8); }
+  .nxf-title { margin: 0; font-family: ${SANS}; font-size: clamp(2.3rem, 5.6vw, 5.6rem); font-weight: 700; line-height: 1; letter-spacing: -.028em; color: var(--nxf-ink); text-wrap: balance; }
+  .nxf-title em { display: block; font-style: normal; color: ${TK.greenHot}; }
+  .nxf-intro-note { max-width: 48ch; margin: 1.4rem 0 0; font-size: .95rem; line-height: 1.7; color: var(--nxf-dim); }
+  .nxf-talk { display: inline-flex; align-items: center; gap: .9rem; height: 58px; padding: 0 6px 0 1.7rem; border: 0; border-radius: 999px; background: ${TK.greenHot}; color: #031000; cursor: pointer; font-family: ${SANS}; font-size: .95rem; font-weight: 700; white-space: nowrap; box-shadow: 0 14px 44px -14px rgba(70,209,42,.5); transition: transform 500ms ${EASE}, box-shadow 300ms ease; }
+  .nxf-talk:hover { box-shadow: 0 18px 60px -12px rgba(70,209,42,.75); }
+  .nxf-talk-arrow { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #031000; color: ${TK.greenHot}; }
+  .nxf-talk-arrow svg { width: 20px; height: 20px; transition: transform 400ms ${EASE}; }
+  .nxf-talk:hover svg { transform: rotate(45deg); }
+  .nxf-band { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); margin-inline: var(--nxf-pad); padding-block: 2.4rem; border-top: 1px solid var(--nxf-rule); border-bottom: 1px solid var(--nxf-rule); }
+  .nxf-direct { min-width: 0; container-type: inline-size; }
+  .nxf-direct-link { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; text-decoration: none; color: var(--nxf-ink); }
+  .nxf-direct-text { font-size: clamp(1rem, 7cqi, 3.5rem); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; }
+  .nxf-direct-arrow { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 1px solid var(--nxf-rule); border-radius: 50%; color: ${TK.greenHot}; transition: background 250ms ease; }
+  .nxf-direct-link:hover .nxf-direct-arrow { background: ${TK.greenHot}; color: #000; }
+  .nxf-direct-arrow svg { width: 20px; height: 20px; }
+  .nxf-note, .nxf-about { margin: 0; font-size: .88rem; line-height: 1.7; color: var(--nxf-dim); }
+  .nxf-notes-link { display: inline-flex; align-items: center; gap: .7rem; margin-top: 1rem; color: var(--nxf-ink); text-decoration: none; font-size: .85rem; }
+  .nxf-notes-link:hover { color: ${TK.greenHot}; }
+  .nxf-grid { display: grid; grid-template-columns: 1.3fr .7fr 1fr 1fr; gap: clamp(1.5rem, 3vw, 3rem); padding: 2.8rem var(--nxf-pad) 1rem; }
+  .nxf-col { min-width: 0; }
+  .nxf-about { max-width: 36ch; margin-bottom: 1.2rem; }
+  .nxf-socials { display: flex; gap: .55rem; }
+  .nxf-social { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--nxf-rule); border-radius: 50%; color: var(--nxf-ink); transition: color 250ms ease, border-color 250ms ease; }
+  .nxf-social:hover { color: ${TK.greenHot}; border-color: ${TK.green}; }
+  .nxf-links, .nxf-mails { display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; }
+  .nxf-link, .nxf-mail { display: inline-flex; align-items: center; gap: .5rem; color: var(--nxf-dim); font-size: .9rem; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
+  .nxf-link { text-transform: capitalize; }
+  .nxf-link svg { opacity: 0; transition: opacity 200ms ease; }
+  .nxf-link:hover, .nxf-mail:hover { color: var(--nxf-ink); }
+  .nxf-link:hover svg { opacity: 1; }
+  .nxf-cross { display: block; margin-bottom: 1rem; color: ${TK.green}; }
+  .nxf-city { margin: 0 0 .2rem; font-size: .95rem; font-weight: 600; }
+  .nxf-phone { display: inline-block; margin-top: 1rem; font-family: ${MONO}; font-size: .8rem; color: var(--nxf-ink); text-decoration: none; }
+  .nxf-mark { position: relative; margin: 0 var(--nxf-pad); padding-block: clamp(2rem, 5vw, 5rem); }
+  .nxf-mark-inner { opacity: 0; transform: translateY(12%); transition: transform 1200ms ${EASE}, opacity 900ms ease; }
+  .nxf-mark[data-shown="true"] .nxf-mark-inner { opacity: 1; transform: none; }
+  .nxf-mark svg { display: block; width: 100% !important; height: auto !important; }
+  .nxf-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-inline: var(--nxf-pad); padding-block: 1.4rem; border-top: 1px solid var(--nxf-rule); color: var(--nxf-dim); font: .62rem ${MONO}; letter-spacing: .08em; text-transform: uppercase; }
+  .nxf-clock { display: inline-flex; align-items: center; gap: .55rem; }
+  .nxf-clock i { width: 6px; height: 6px; background: ${TK.greenHot}; border-radius: 50%; }
+  .nxf-up { display: inline-flex; align-items: center; gap: .6rem; padding: .5rem 0; background: none; border: 0; color: inherit; font: inherit; text-transform: inherit; cursor: pointer; }
+  .nxf-up:hover { color: ${TK.greenHot}; }
+  @media (max-width: 1100px) { .nxf-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px) {
+    .nxf-top, .nxf-band { grid-template-columns: minmax(0, 1fr); }
+    .nxf-top { gap: 1.8rem; }
+    .nxf-grid { gap: 2rem 1.5rem; }
+    .nxf-col:first-child, .nxf-col:last-child { grid-column: 1 / -1; }
+    .nxf-bar { font-size: .58rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nox-footer *, .nox-footer *::after { transition: none !important; animation: none !important; }
+    .nxf-mark-inner { opacity: 1; transform: none; }
+  }
+`;
 
-  const eyebrow: React.CSSProperties = {
-    fontFamily:    SANS,
-    fontSize:      "clamp(0.6rem,0.72vw,0.72rem)",
-    letterSpacing: "0.22em",
-    textTransform: "uppercase",
-    color:         FG,
-    opacity:       0.55,
-    margin:        "0 0 clamp(0.8rem,1.4vw,1.2rem)",
-  };
-  const linkStyle: React.CSSProperties = {
-    fontFamily:     SANS,
-    fontSize:       "clamp(0.78rem,0.9vw,0.92rem)",
-    color:          FGA,
-    textDecoration: "none",
-    transition:     "color 150ms",
-  };
-  const onLinkEnter = (e: React.MouseEvent<HTMLAnchorElement>) => (e.currentTarget.style.color = FG);
-  const onLinkLeave = (e: React.MouseEvent<HTMLAnchorElement>) => (e.currentTarget.style.color = FGA);
+export function NoxFooter() {
+  const [clock, setClock] = useState("");
+  const markRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  const year    = new Date().getFullYear();
+
+  // Match the contact form's pointer lighting without React renders on movement.
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let frame = 0;
+    let x = 0, y = 0;
+    const clear = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      delete footer.dataset.pointer;
+    };
+    const move = (event: PointerEvent) => {
+      if (motion.matches || !pointer.matches || event.pointerType === "touch") return;
+      x = event.clientX;
+      y = event.clientY;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const bounds = footer.getBoundingClientRect();
+        footer.style.setProperty("--nxf-mx", `${x - bounds.left}px`);
+        footer.style.setProperty("--nxf-my", `${y - bounds.top}px`);
+        footer.dataset.pointer = "on";
+      });
+    };
+    footer.addEventListener("pointermove", move);
+    footer.addEventListener("pointerleave", clear);
+    motion.addEventListener("change", clear);
+    pointer.addEventListener("change", clear);
+    return () => {
+      clear();
+      footer.removeEventListener("pointermove", move);
+      footer.removeEventListener("pointerleave", clear);
+      motion.removeEventListener("change", clear);
+      pointer.removeEventListener("change", clear);
+    };
+  }, []);
+
+  /* Studio clock — Damascus time */
+  useEffect(() => {
+    let format: Intl.DateTimeFormat;
+    try {
+      format = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Damascus", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    } catch {
+      return;
+    }
+    const tick = () => setClock(format.format(new Date()));
+    tick();
+    const timer = window.setInterval(tick, 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  /* The giant wordmark rises once the bottom of the page comes into view */
+  useEffect(() => {
+    const mark = markRef.current;
+    if (!mark) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      mark.dataset.shown = "true";
+      observer.disconnect();
+    }, { threshold: 0.15 });
+    observer.observe(mark);
+    return () => observer.disconnect();
+  }, []);
+
+  function backToTop() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true });
+      else window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+    if (window.__lenis) window.__lenis.scrollTo(0, { duration: 1.6 });
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* Round CTA leans toward the cursor */
+  function lean(e: React.MouseEvent<HTMLButtonElement>) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = e.currentTarget;
+    const r  = el.getBoundingClientRect();
+    el.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.2}px, ${(e.clientY - r.top - r.height / 2) * 0.2}px)`;
+  }
+  function settle(e: React.MouseEvent<HTMLButtonElement>) {
+    e.currentTarget.style.transform = "";
+  }
 
   return (
-    <footer style={{ background: "var(--nox-green,#46ae22)", overflow: "hidden", color: FG }}>
+    <footer ref={footerRef} className="nox-footer">
+      <style>{FOOTER_CSS}</style>
+      <div className="nxf-atmosphere" aria-hidden="true">
+        <div className="nxf-dots" />
+        <div className="nxf-pointer-light" />
+        <div className="nxf-lit-dots" />
+      </div>
 
-      {/* ── Top row: headline + newsletter ── */}
-      <div style={{
-        display:             "grid",
-        gridTemplateColumns: "1fr 1fr",
-        alignItems:          "center",
-        gap:                 "clamp(2rem, 5vw, 6rem)",
-        padding:             `clamp(1.5rem,2.5vw,2.5rem) ${PAD} clamp(1.2rem,2vw,1.8rem)`,
-      }}>
-        <h2 style={{
-          fontFamily:    SANS,
-          fontWeight:    700,
-          fontSize:      "clamp(1.8rem, 4vw, 4.6rem)",
-          lineHeight:    1.05,
-          textTransform: "uppercase",
-          letterSpacing: "-0.02em",
-          color:         FG,
-          margin:        0,
-        }}>
-          Got an idea? Let&apos;s make it easier.
-        </h2>
-
-        <div>
-          <p style={{ fontFamily: SANS, fontSize: "clamp(0.68rem,0.82vw,0.82rem)", color: FGA, margin: "0 0 0.5rem" }}>
-            Simple notes on websites, systems, UX, SEO, and the small digital mistakes everyone keeps pretending are normal.
-          </p>
-          <div style={{
-            display:       "flex",
-            alignItems:    "center",
-            gap:           8,
-            borderBottom:  "2px solid #d63800",
-            paddingBottom: 5,
-          }}>
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="your@email.com"
-              style={{
-                background: "transparent",
-                border:     "none",
-                outline:    "none",
-                fontFamily: SANS,
-                fontSize:   "clamp(0.78rem,0.9vw,0.9rem)",
-                color:      FG,
-                flexGrow:   1,
-                minWidth:   0,
-              }}
-            />
-            <span style={{ flexShrink: 0, cursor: "pointer" }}>
-              <Arrow color={FG} size={11} />
-            </span>
-          </div>
+      {/* ── Headline + round CTA ── */}
+      <div className="nxf-top">
+        <span className="nxf-frame" aria-hidden="true"><i /><i /><i /><i /></span>
+        <div className="nxf-intro">
+          <p className="nxf-kicker">/ one more thing</p>
+          <h2 className="nxf-title" dir="auto">
+            Got an idea?<em>Let&apos;s build it.</em>
+          </h2>
+          <p className="nxf-intro-note">Tell us what you have in mind. We&apos;ll help you find the next smart step.</p>
+        </div>
+        <div className="nxf-talk-wrap">
+          <button
+            type="button"
+            className="nxf-talk"
+            aria-label="Let's talk"
+            onClick={() => openContactFormPopup()}
+            onMouseMove={lean}
+            onMouseLeave={settle}
+          >
+            <span className="nxf-talk-label">Start a project</span>
+            <span className="nxf-talk-arrow"><ArrowUpRight size={44} /></span>
+          </button>
         </div>
       </div>
 
-      {/* ── Divider ── */}
-      <div style={{ height: 1, background: "rgba(11,32,7,0.28)", margin: `0 ${PAD}` }} />
+      {/* ── Direct line + studio notes ── */}
+      <div className="nxf-band">
+        <div className="nxf-direct">
+          <p className="nxf-eyebrow">/ direct line</p>
+          <a href={`mailto:${FOOTER_EMAIL}`} className="nxf-direct-link">
+            <span className="nxf-direct-text">{FOOTER_EMAIL}</span>
+            <span className="nxf-direct-arrow" aria-hidden="true"><ArrowUpRight size={28} /></span>
+          </a>
+          <p className="nxf-note nxf-direct-note" dir="auto">Replies within a day, usually the same one.</p>
+        </div>
 
-      {/* ── 3-column footer table: about+social · pages · reach us ── */}
-      <div style={{
-        display:             "grid",
-        gridTemplateColumns: "1fr 1fr 1fr",
-        alignItems:          "flex-start",
-        padding:             `clamp(1.8rem,3vw,3rem) ${PAD}`,
-        gap:                 "clamp(1.5rem, 4vw, 3rem)",
-      }}>
+        <div>
+          <p className="nxf-eyebrow">/ studio notes</p>
+          <p className="nxf-note" dir="auto">
+            Simple notes on websites, systems, UX, SEO, and the small digital mistakes everyone keeps pretending are normal.
+          </p>
+          <Link href="/en/focused/blog" className="nxf-notes-link">Explore the journal <ArrowUpRight size={16} /></Link>
+        </div>
+      </div>
 
-        {/* Column 1: about the studio + social icons */}
-        <div style={{ borderRight: COL_BORDER, paddingRight: "clamp(1rem,2vw,2rem)" }}>
-          <p style={eyebrow}>/ about</p>
-          <p style={{
-            fontFamily: SANS,
-            fontSize:   "clamp(0.78rem,0.92vw,0.94rem)",
-            lineHeight: 1.6,
-            color:      FGA,
-            margin:     "0 0 clamp(1.2rem,2vw,1.6rem)",
-            maxWidth:   "34ch",
-          }}>
+      {/* ── about · pages · studio · team ── */}
+      <div className="nxf-grid">
+        <div className="nxf-col">
+          <p className="nxf-eyebrow">/ about</p>
+          <p className="nxf-about" dir="auto">
             NOX Studio designs and builds websites, brand systems, and digital products for founders and growing teams. We fix what&apos;s slow, unclear, or invisible to search — and ship work that actually performs.
           </p>
-          <div style={{ display: "flex", gap: "clamp(0.7rem,1.2vw,1rem)" }}>
+          <div className="nxf-socials">
             {FOOTER_SOCIALS.map(([label, href, icon]) => (
-              <a key={label} href={href} aria-label={label} style={{
-                display:        "flex",
-                alignItems:     "center",
-                justifyContent: "center",
-                width:          34,
-                height:         34,
-                border:         `1px solid rgba(11,32,7,0.32)`,
-                color:          FG,
-                transition:     "background 150ms, color 150ms",
-              }}
-              onMouseEnter={e => { e.currentTarget.style.background = FG; e.currentTarget.style.color = "var(--nox-green,#46ae22)"; }}
-              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = FG; }}
-              >{icon}</a>
+              <a key={label} href={href} aria-label={label} className="nxf-social">{icon}</a>
             ))}
           </div>
         </div>
 
-        {/* Column 2: page links */}
-        <div style={{ borderRight: COL_BORDER, paddingRight: "clamp(1rem,2vw,2rem)" }}>
-          <p style={eyebrow}>/ pages</p>
-          <nav style={{ display: "flex", flexDirection: "column", gap: "clamp(0.5rem,0.9vw,0.85rem)" }}>
+        <div className="nxf-col">
+          <p className="nxf-eyebrow">/ pages</p>
+          <nav className="nxf-links" aria-label="Footer">
             {FOOTER_PAGES.map(([label, slug]) => (
-              <a key={label} href={`/en/focused/${slug}`} style={linkStyle}
-                onMouseEnter={onLinkEnter} onMouseLeave={onLinkLeave}
-              >{label}</a>
+              <a key={label} href={`/en/focused/${slug}`} className="nxf-link">
+                {label}
+                <ArrowUpRight size={12} />
+              </a>
             ))}
           </nav>
         </div>
 
-        {/* Column 3: crosshair · location · nationalities · direct emails */}
-        <div>
-          <p style={eyebrow}>/ reach us</p>
-
-          <svg width={36} height={36} viewBox="0 0 42 42" fill="none" stroke={FG} strokeWidth={1.1} aria-hidden="true" style={{ marginBottom: "clamp(0.8rem,1.4vw,1.2rem)" }}>
+        <div className="nxf-col">
+          <p className="nxf-eyebrow">/ studio</p>
+          <svg className="nxf-cross" width={36} height={36} viewBox="0 0 42 42" fill="none" stroke="currentColor" strokeWidth={1.1} aria-hidden="true">
             <circle cx={21} cy={21} r={11}/>
             <line x1={21} y1={0}  x2={21} y2={9}/>
             <line x1={21} y1={33} x2={21} y2={42}/>
             <line x1={0}  y1={21} x2={9}  y2={21}/>
             <line x1={33} y1={21} x2={42} y2={21}/>
-            <circle cx={21} cy={21} r={2.2} fill={FG} stroke="none"/>
+            <circle cx={21} cy={21} r={2.2} fill="currentColor" stroke="none"/>
           </svg>
+          <p className="nxf-city" dir="auto">Based In Damascus-Syria.</p>
+          <p className="nxf-note" dir="auto">Working worldwide.</p>
+          <a href="tel:+963935154501" className="nxf-phone">+963 935 154 501</a>
+        </div>
 
-          <p style={{
-            fontFamily: SANS,
-            fontSize:   "clamp(0.78rem,0.9vw,0.92rem)",
-            fontWeight: 700,
-            lineHeight: 1.5,
-            color:      FG,
-            margin:     "0 0 0.15rem",
-          }}>
-            Based In Damascus-Syria.
-          </p>
-          <p style={{
-            fontFamily: SANS,
-            fontSize:   "clamp(0.72rem,0.86vw,0.88rem)",
-            lineHeight: 1.55,
-            color:      FGA,
-            margin:     "0 0 clamp(0.9rem,1.6vw,1.3rem)",
-          }}>
-            Working worldwide.
-          </p>
-
-          <p style={{ ...eyebrow, fontSize: "clamp(0.58rem,0.68vw,0.68rem)", margin: "0 0 0.6rem" }}>
-            Nationality of the projects we worked on
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem 0.55rem", marginBottom: "clamp(1.2rem,2vw,1.6rem)" }}>
-            {FOOTER_NATIONS.map(n => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={n.code}
-                src={`https://flagcdn.com/${n.code}.svg`}
-                alt={n.name}
-                title={n.name}
-                width={24}
-                height={17}
-                style={{
-                  width:        24,
-                  height:       17,
-                  objectFit:    "cover",
-                  border:       "1px solid rgba(11,32,7,0.3)",
-                  display:      "block",
-                  flexShrink:   0,
-                }}
-              />
-            ))}
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
-            {FOOTER_EMAILS.map(addr => (
-              <a key={addr} href={`mailto:${addr}`} style={{ ...linkStyle, whiteSpace: "nowrap" }}
-                onMouseEnter={onLinkEnter} onMouseLeave={onLinkLeave}
-              >{addr}</a>
+        <div className="nxf-col">
+          <p className="nxf-eyebrow">/ the team</p>
+          <div className="nxf-mails">
+            {FOOTER_TEAM.map(addr => (
+              <a key={addr} href={`mailto:${addr}`} className="nxf-mail">{addr}</a>
             ))}
           </div>
         </div>
       </div>
 
-      {/* ── Giant NOX wordmark watermark (public asset) ──
-           SVG viewBox is 1198×582. Large letters start at y≈280.
-           Clip to the bottom 302px (282/582 ≈ 48.5% of SVG height).
-           Container height = 100vw × (302/1198) ≈ 25.2vw           ── */}
-      <div style={{
-        position: "relative",
-        height:   "calc(100vw * 302 / 1198)",
-        overflow: "hidden",
-        lineHeight: 0,
-        marginTop: "0.2rem",
-      }}>
-        <img
-          src="/foucsed/footernox.svg"
-          alt=""
-          aria-hidden="true"
-          style={{
-            position:      "absolute",
-            bottom:        0,
-            left:          0,
-            width:         "100%",
-            height:        "auto",
-            display:       "block",
-            userSelect:    "none",
-            pointerEvents: "none",
-          }}
-        />
+      {/* ── Bottom bar ── */}
+      <div ref={markRef} className="nxf-mark" aria-hidden="true">
+        <div className="nxf-mark-inner">
+          <NoxLogo height={200} />
+        </div>
       </div>
+      <div className="nxf-bar">
+        <span suppressHydrationWarning>© {year} NOX Studio · Est. 2022</span>
+        <span className="nxf-clock"><i aria-hidden="true" />Damascus · {clock || "--:--"} · UTC+3</span>
+        <button type="button" className="nxf-up" onClick={backToTop}>
+          Back to top
+          <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 19V5M5 12l7-7 7 7" />
+          </svg>
+        </button>
+      </div>
+
+      {/* ── Giant NOX wordmark ── */}
     </footer>
   );
 }

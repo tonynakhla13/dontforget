@@ -1,9 +1,20 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
+import DatabaseUnavailable from "@/components/dashboard/DatabaseUnavailable";
+import { isDatabaseUnavailable } from "@/lib/database-errors";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  try {
+    return await DashboardOverview();
+  } catch (error) {
+    if (!isDatabaseUnavailable(error)) throw error;
+    return <DatabaseUnavailable />;
+  }
+}
+
+async function DashboardOverview() {
   const [projectCount, postCount, teamCount, serviceCount, newInquiries, recentInquiries] =
     await Promise.all([
       prisma.project.count(),

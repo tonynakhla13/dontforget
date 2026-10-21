@@ -1,135 +1,41 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useRef } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useState } from "react";
 import Link from "next/link";
-import { NoxNavbar, NoxFooter, NoxPageIntro, TK, SANS } from "./NoxShared";
+import { useParams } from "next/navigation";
+import { NoxNavbar, NoxFooter, ArrowUpRight } from "./NoxShared";
+import shared from "./AboutFocused.module.css";
+import FocusedJournalCard, { type JournalPost } from "@/components/home/FocusedJournalCard";
+import styles from "./BlogFocused.module.css";
 
-gsap.registerPlugin(ScrollTrigger);
+export type FocusedPost = JournalPost;
 
-export type FocusedPost = {
-  id:         string;
-  slug:       string;
-  title:      string;
-  tags:       string[];
-  coverImage: string | null;
-  excerpt:    string | null;
-};
+export default function BlogFocused({ posts = [] }: { posts?: FocusedPost[] }) {
+  const params = useParams();
+  const locale = typeof params.lang === "string" ? params.lang : "en";
+  const [topic, setTopic] = useState("");
+  const topics = [...new Set(posts.flatMap(post => post.tags))];
+  const visible = topic ? posts.filter(post => post.tags.includes(topic)) : posts;
 
-const FALLBACK: FocusedPost[] = [
-  { id: "1", slug: "website-vs-brand",    title: "A website is not a brand. Here's the difference.",          tags: ["Strategy"],  coverImage: null, excerpt: "Most founders confuse the two. Here's a fast way to know which one you're missing." },
-  { id: "2", slug: "interface-feels-slow", title: "Why your interface feels slow (even when it isn't)",        tags: ["Dev"],        coverImage: null, excerpt: "Perceived speed is a design problem, not an engineering one." },
-  { id: "3", slug: "first-impression",     title: "The 4 things clients notice before they read a word",       tags: ["Branding"],   coverImage: null, excerpt: "Color, hierarchy, whitespace, motion — in that order. Always." },
-  { id: "4", slug: "naming-your-startup",  title: "How to name your startup without hating it in six months", tags: ["Naming"],     coverImage: null, excerpt: "The framework we use when clients can't agree on anything." },
-  { id: "5", slug: "seo-for-agencies",     title: "SEO for agencies: stop writing and start building links",   tags: ["SEO"],        coverImage: null, excerpt: null },
-  { id: "6", slug: "conversion-design",    title: "The three conversion levers that actually move the needle", tags: ["Conversion"], coverImage: null, excerpt: null },
-];
-
-export default function BlogFocused({ posts }: { posts?: FocusedPost[] }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const list    = posts ?? FALLBACK;
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from(".tk-blog-card", {
-        y: 40, opacity: 0, stagger: 0.08, duration: 0.8, ease: "power3.out",
-        scrollTrigger: { trigger: ".tk-blog-grid", start: "top 78%" },
-      });
-    }, rootRef);
-    return () => ctx.revert();
-  }, []);
-
-  return (
-    <div ref={rootRef} style={{ background: TK.ink, color: TK.green, fontFamily: SANS }}>
-      <NoxNavbar active="blog" />
-
-      <NoxPageIntro
-        eyebrow="/ our blog"
-        title="things we"
-        italic="think about."
-        lede="Insights on branding, web performance, design systems, SEO, and conversion from the NOX Studio team."
-      />
-
-      {/* ── Blog grid ── */}
-      <section className="tk-blog-grid" style={{
-        padding:             "clamp(3rem, 6vw, 6rem) clamp(1.5rem, 4vw, 3.5rem) clamp(5rem, 9vw, 10rem)",
-        borderTop:           `1px solid ${TK.line}`,
-        display:             "grid",
-        gridTemplateColumns: "repeat(3, 1fr)",
-        gap:                 "clamp(1.5rem, 3vw, 3rem)",
-      }}>
-        {list.map((post, i) => (
-          <Link key={post.id}
-            href={`/en/focused/blog/${post.slug}`}
-            className="tk-blog-card"
-            style={{ display: "block", textDecoration: "none" }}
-          >
-            {/* Cover */}
-            <div style={{
-              background:   TK.green,
-              aspectRatio:  "4 / 3",
-              marginBottom: 20,
-              overflow:     "hidden",
-              transition:   "filter 200ms ease, transform 300ms ease",
-            }}
-            onMouseEnter={e => {
-              const el = e.currentTarget as HTMLElement;
-              el.style.filter = "brightness(1.1)";
-              el.style.transform = "translateY(-4px)";
-            }}
-            onMouseLeave={e => {
-              const el = e.currentTarget as HTMLElement;
-              el.style.filter = "brightness(1)";
-              el.style.transform = "translateY(0)";
-            }}
-            >
-              {post.coverImage && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={post.coverImage} alt={post.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              )}
-            </div>
-
-            {/* Tag */}
-            <p style={{
-              fontFamily:    SANS,
-              fontSize:      "clamp(0.65rem, 0.82vw, 0.82rem)",
-              letterSpacing: "0.18em",
-              color:         TK.green,
-              textTransform: "uppercase",
-              margin:        "0 0 8px",
-              opacity:       0.72,
-            }}>{post.tags[0]}</p>
-
-            {/* Title */}
-            <h2 style={{
-              fontFamily:  SANS,
-              fontWeight:  700,
-              fontSize:    "clamp(1rem, 1.6vw, 1.5rem)",
-              lineHeight:  1.25,
-              color:       TK.paper,
-              margin:      "0 0 10px",
-              transition:  "color 150ms ease",
-            }}
-            onMouseEnter={e => (e.currentTarget.style.color = TK.green)}
-            onMouseLeave={e => (e.currentTarget.style.color = TK.paper)}
-            >{post.title}</h2>
-
-            {post.excerpt && (
-              <p style={{
-                fontFamily: SANS,
-                fontSize:   "clamp(0.78rem, 0.95vw, 0.95rem)",
-                lineHeight: 1.55,
-                color:      TK.green,
-                margin:     0,
-                opacity:    0.8,
-              }}>{post.excerpt}</p>
-            )}
-          </Link>
-        ))}
+  return <div className={`${shared.page} ${styles.page}`}>
+    <NoxNavbar active="blog" overlay />
+    <main>
+      <section className={`${shared.hero} ${styles.hero}`} aria-labelledby="journal-title">
+        <div className={shared.heroMeta}><p className={shared.label}><span />From the studio. For the curious.</p><span className={shared.meta}>THE NOX JOURNAL / IDEAS & INSIGHTS</span></div>
+        <div className={styles.heroBody}>
+          <div><h1 id="journal-title">Things we<br /><em>think about.</em></h1><p>Notes on design, technology, and the details that make a difference. A little perspective from the people behind the pixels.</p><a href="#articles" className={shared.button}>Find your next read <span>↓</span></a></div>
+          <div className={styles.editorial} aria-hidden="true"><span>AN OPEN NOTEBOOK</span><div className={styles.star}>✳</div><strong>Stay curious.<br />Make better things.</strong><span>THOUGHTS, NOT JUST CONTENT. <b>↗</b></span></div>
+        </div>
+        <div className={shared.heroBottom}><span>GOOD QUESTIONS. FRESH PERSPECTIVES.</span><a href="#articles">EXPLORE THE JOURNAL <span>↓</span></a></div>
       </section>
-
-      <NoxFooter />
-    </div>
-  );
+      <section className={shared.section} id="articles" aria-labelledby="articles-title">
+        <div className={shared.sectionTop}><p className={shared.label}><span />01 / The reading room</p><span className={shared.meta}>A LITTLE CURIOSITY GOES A LONG WAY</span></div>
+        <div className={shared.sectionHeading}><h2 id="articles-title">Worth a read.<br /><em>Worth a thought.</em></h2><p>Ideas to take into your next project.<br />Or just your next conversation.</p></div>
+        <div className={styles.toolbar}><div className={styles.filters} role="group" aria-label="Filter articles by topic"><button type="button" aria-pressed={!topic} onClick={() => setTopic("")}>All notes</button>{topics.map(item => <button key={item} type="button" aria-pressed={topic === item} onClick={() => setTopic(item)}>{item}</button>)}</div><span className={styles.count} role="status">{String(visible.length).padStart(2, "0")} {visible.length === 1 ? "ARTICLE" : "ARTICLES"}</span></div>
+        {visible.length ? <div className={styles.grid}>{visible.map(post => <FocusedJournalCard key={post.id} post={post} index={posts.findIndex(item => item.id === post.id)} locale={locale} />)}</div> : <p className={styles.empty}>Fresh perspectives are on their way. Check back soon.</p>}
+      </section>
+      <section className={shared.cta}><p className={shared.label}><span />From a good thought to a great project</p><h2>Inspired by an idea?<br /><em>Let’s build on it.</em><span aria-hidden="true">↗</span></h2><Link className={shared.button} href={`/${locale}/focused/contact`}>Start a conversation <span><ArrowUpRight size={20} /></span></Link><p>Good people. Clear thinking. Something unforgettable.</p></section>
+    </main>
+    <NoxFooter />
+  </div>;
 }

@@ -19,6 +19,18 @@ export const NOX_LOADER_DEFAULT_SECONDS = 4;
 /** Point in the timeline where every letter has landed and the bumps settled. */
 export const NOX_LOADER_SETTLED_RATIO = 0.8;
 
+/**
+ * The O's outline. It really spans x 450.6–806.9, so RollingO's viewBox is a
+ * 362-unit square centred on it: nothing gets clipped and the roll spins true.
+ */
+const O_PATH = "M610.48,1.55c148.49-12.15,244.49,141.46,171.28,270.23-79.21,139.33-286.71,111.03-325.72-43.43C429.83,124.54,501.53,10.47,610.48,1.55Z";
+
+/**
+ * How much of the ring the orbiting pupil has to leave white, so the O never
+ * opens up. The resting logo is ~5.2 at its thinnest, so rest is unchanged.
+ */
+const O_RIM = 5;
+
 function RollingO({ height }: { height: number }) {
   const id    = useId().replace(/[:]/g, "");
   const pupil = useRef<SVGGElement>(null);
@@ -52,12 +64,16 @@ function RollingO({ height }: { height: number }) {
   },[]);
 
   return (
-    <svg viewBox="430 0 355 362" fill="none" style={{height,width:"auto",display:"block"}}>
-      <defs><clipPath id={id}><path d="M610.48,1.55c148.49-12.15,244.49,141.46,171.28,270.23-79.21,139.33-286.71,111.03-325.72-43.43C429.83,124.54,501.53,10.47,610.48,1.55Z"/></clipPath></defs>
-      <path fill={W} d="M610.48,1.55c148.49-12.15,244.49,141.46,171.28,270.23-79.21,139.33-286.71,111.03-325.72-43.43C429.83,124.54,501.53,10.47,610.48,1.55Z"/>
-      <g ref={pupil} clipPath={`url(#${id})`}><g ref={scale}>
+    <svg viewBox="448 0 362 362" fill="none" style={{height,width:"auto",display:"block"}}>
+      {/* the pupil only shows inside the O, kept O_RIM clear of its edge */}
+      <defs><mask id={id}>
+        <path fill="#fff" d={O_PATH}/>
+        <path stroke="#000" strokeWidth={O_RIM * 2} d={O_PATH}/>
+      </mask></defs>
+      <path fill={W} d={O_PATH}/>
+      <g mask={`url(#${id})`}><g ref={pupil}><g ref={scale}>
         <path fill="#000" d="M746.24,265.73c77.26-70.56,54.62-197.48-39.64-239.96-118.98-53.62-229.75,70.86-181.05,186.05,36.05,85.28,149.89,118.57,220.69,53.91Z"/>
-      </g></g>
+      </g></g></g>
     </svg>
   );
 }

@@ -12,10 +12,13 @@ export function createDatabaseAdapter(connectionString = process.env.NOX_MYSQL_D
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: decodeURIComponent(url.pathname.slice(1)),
-    connectionLimit: 10,
+    // Keep one warm connection: mariadb 3.4.5 does not initialize its pool
+    // with minimumIdle: 0. Keep the pool small for shared-hosting quotas.
+    connectionLimit: 2,
+    minimumIdle: 1,
     connectTimeout: 10_000,
     acquireTimeout: 15_000,
-    idleTimeout: 30,
+    idleTimeout: 1800,
     charset: "utf8mb4",
     // The database stores UTC timestamps; use UTC regardless of the server locale.
     timezone: "+00:00",

@@ -383,6 +383,33 @@ export async function getProject(locale: Locale, slug: string) {
   return (await getProjects(locale)).find((project) => project.slug === slug) ?? null;
 }
 
+/**
+ * Uploaded cover screenshots for specific projects, keyed by slug. Unlike
+ * getProjects, this includes the legacy showcase slugs the focused home page
+ * still features.
+ */
+export async function getProjectCovers(slugs: string[]): Promise<Record<string, string>> {
+  try {
+    const records = await prisma.project.findMany({
+      where: { slug: { in: slugs } },
+      select: {
+        slug: true,
+        attachments: {
+          where: { role: "project_cover" },
+          select: { role: true, media: { select: { url: true } } },
+          orderBy: { order: "asc" },
+        },
+      },
+    });
+    return Object.fromEntries(records.flatMap((record): [string, string][] => {
+      const cover = projectAttachmentMap(record).project_cover?.[0];
+      return cover ? [[record.slug, cover]] : [];
+    }));
+  } catch {
+    return {};
+  }
+}
+
 export async function getServices(locale: Locale): Promise<PublicService[]> {
   try {
     const records = await prisma.service.findMany({

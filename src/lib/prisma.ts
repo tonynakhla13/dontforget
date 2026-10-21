@@ -30,4 +30,5 @@ function createPrismaClient() {
 
 export const prisma = globalForPrisma.prismaMysql ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prismaMysql = prisma;
+// Reuse the pool across server bundles as well as development hot reloads.
+globalForPrisma.prismaMysql = prisma;

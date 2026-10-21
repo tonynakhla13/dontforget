@@ -1,0 +1,90 @@
+{
+  "tagline": "From online booking to the clinic's own system.",
+  "shortDescription": "A WordPress website built with JetEngine and custom plugins for bookings, offers, and a staff dashboard, with automatic booking transfer to the clinic's existing system through an API.",
+  "description": "A WordPress website built with JetEngine and custom plugins for bookings, offers, and a staff dashboard, with automatic booking transfer to the clinic's existing system through an API.",
+  "descriptionAr": "موقع مبني على WordPress مع JetEngine وإضافات مخصصة طوّرناها للحجز وإضافة العروض ولوحة تحكم الموظفين. ربطنا الموقع عبر API بالنظام الداخلي الموجود في مجمع إيليا الطبي والمطوّر من طرف آخر، لنقل حجوزات الموقع تلقائياً دون تدخل بشري. تتيح لوحة التحكم إدارة الحجوزات وتعديل مواعيدها وغرف الأطباء والتواصل مع المرضى وإدارة حجوزات العروض وإضافة العروض والخصومات لكل قسم.",
+  "fullDescription": "Elia Clinic brings its services, doctors, offers, and booking requests together in one online experience. Based in Najran, Saudi Arabia, the clinic gives visitors a way to explore care options and submit appointment and home-care requests through its website.\n\nWe built the website on WordPress with JetEngine and developed custom plugins for booking, adding offers, and the staff dashboard. We then integrated the website through an API with the medical complex's existing, custom-built internal management system. That internal system was developed by another provider. Our integration automatically sends every website booking into it, without staff copying details or transferring requests by hand.\n\nThrough the website dashboard, employees can manage online bookings, change appointment times and doctor room assignments, contact patients, and handle offer bookings. They can also add offers and create discounts for individual departments.\n\nThe project connects the patient's online booking journey with the clinic's existing operations while giving staff a practical place to manage website bookings and departmental promotions. Booking transfer is automatic; appointment confirmation remains a separate clinic workflow.",
+  "liveUrl": "https://eliaclinic.net/",
+  "location": "Najran, Saudi Arabia",
+  "category": "Healthcare",
+  "categoryAr": "الرعاية الصحية",
+  "tags": [
+    "WordPress",
+    "JetEngine",
+    "Custom Plugins",
+    "Staff Dashboard",
+    "API Integration"
+  ],
+  "tagsAr": [
+    "WordPress",
+    "JetEngine",
+    "إضافات مخصصة",
+    "لوحة تحكم",
+    "تكامل الحجوزات"
+  ],
+  "clientGoals": [
+    "Bring the clinic's services, doctors, and offers together in one website.",
+    "Let visitors submit appointment and home-care requests online.",
+    "Automatically transfer website bookings through an API into the clinic's existing internal system.",
+    "Give staff tools to manage website bookings, reschedule appointments, change doctor room assignments, and contact patients.",
+    "Let staff manage offer bookings and create departmental offers and discounts."
+  ],
+  "challenges": [
+    {
+      "title": "Integrating with an existing clinic system",
+      "problem": "Website bookings needed to reach a custom-built internal management system developed by another provider, without staff manually transferring booking details.",
+      "proposedSolutions": [
+        {
+          "title": "API integration with the existing system",
+          "description": "Connect the website to the clinic's internal system through an API so each website booking is transferred automatically."
+        }
+      ],
+      "chosenSolutionIndex": 0,
+      "chosenReason": "The integration connects online bookings to the system already used by the medical complex and removes manual entry from the transfer process."
+    },
+    {
+      "title": "Helping visitors find and request the right care",
+      "problem": "The website needed to present multiple care options and collect the details relevant to each request.",
+      "proposedSolutions": [
+        {
+          "title": "Service-led booking journeys",
+          "description": "Present clinics, doctors, and offers alongside an appointment form, with a separate home-care flow for service selection, visit details, location, and contact information."
+        }
+      ],
+      "chosenSolutionIndex": 0,
+      "chosenReason": "Visitors can explore available care and provide the information the clinic needs to follow up on their request."
+    },
+    {
+      "title": "Giving employees control over website bookings and offers",
+      "problem": "Staff needed a way to manage website bookings, appointment changes, patient communication, and promotions for individual departments.",
+      "proposedSolutions": [
+        {
+          "title": "Custom WordPress plugins and a staff dashboard",
+          "description": "Build custom plugins on the WordPress website, alongside JetEngine, for booking, adding offers, and the staff dashboard. Staff can manage bookings, change appointment times and doctor room assignments, contact patients, handle offer bookings, and add departmental offers and discounts."
+        }
+      ],
+      "chosenSolutionIndex": 0,
+      "chosenReason": "Employees can handle these website tasks through one dashboard as part of their daily work."
+    }
+  ],
+  "results": [
+    {
+      "title": "A connected booking workflow",
+      "description": "An API integration automatically sends website bookings into the clinic's existing internal management system, developed by another provider. No human action is needed to transfer the booking."
+    },
+    {
+      "title": "Care discovery and booking in one place",
+      "description": "Visitors can explore clinics, doctors, and offers, then submit an appointment or home-care request through the website."
+    },
+    {
+      "title": "Day-to-day booking management for staff",
+      "description": "Employees can manage website bookings, change appointment times and doctor room assignments, contact patients, and handle offer bookings through the dashboard."
+    },
+    {
+      "title": "Offers and discounts by department",
+      "description": "Staff can add offers and create discounts for each department through the website dashboard."
+    }
+  ],
+  "extraMile": "",
+  "extraMilePlanned": ""
+}
